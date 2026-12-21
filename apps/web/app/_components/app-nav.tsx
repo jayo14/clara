@@ -22,6 +22,9 @@ export function AppNav() {
       <Link className="hover:text-foreground" href="/settings/memory">
         Memory
       </Link>
+      <Link className="hover:text-foreground" href="/settings/autonomy">
+        Autonomy
+      </Link>
       <Link className="hover:text-foreground" href="/settings/keys">
         API keys
       </Link>
