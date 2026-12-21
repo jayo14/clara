@@ -109,6 +109,11 @@ Scope changed 2026-12-21: the web client and bring-your-own-key moved here from 
 
 **Exit:** scenario 9 and memory half of scenario 10.
 
+- Done (ADR 0010): the `memory` slot on Clara's own Postgres provider, with remember, forget and
+  search tools, kinds and provenance, and a secret filter. Projects with instructions and project
+  memory. Autonomy levels in the approval policy. Settings pages for Memory, Projects and Autonomy.
+  Next: a model-backed memory eval with a signed-in eval caller, and semantic recall if needed.
+
 ## Milestone 9 — Local execution bridge
 
 - Separate signed TypeScript desktop app; outbound connection; individually granted capabilities.

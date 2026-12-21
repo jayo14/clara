@@ -58,6 +58,8 @@ local `eve eval`.
 | `tests/artifact-present.test.ts`, `tests/office-toolkit.test.ts` | Download headers and summaries; the sandbox generator install |
 | `tests/connectors.test.ts`, `tests/connections.test.ts` | Catalog setup modes, Google scopes per service, tool risk by verb, which connections a user gets |
 | `tests/google-connectors.test.ts`, `tests/capabilities.test.ts` | The user's encrypted Google grant and which services it covers; the capability report |
+| `tests/memory-rules.test.ts`, `tests/memory-store.test.ts`, `tests/memory-provider.test.ts` | Secret filter, provenance, dedupe and idempotency, per-user isolation, project scoping, recall and search |
+| `tests/projects.test.ts`, `tests/autonomy.test.ts` | Project ownership and chat assignment; autonomy levels only ever add approvals |
 
 ## Acceptance scenarios (from PRODUCT_SPEC §12)
 
@@ -73,8 +75,8 @@ Each MVP scenario becomes an eval before its milestone closes:
 | 6 | Pause for approval before external action | 2 |
 | 7 | Resume after interruption | 2 |
 | 8 | Multi-turn continuity | 1 |
-| 9 | Remember a preference across sessions | 8 |
-| 10 | Cross-user isolation | 4 / 8 |
+| 9 | Remember a preference across sessions | 8 (`tests/memory-provider.test.ts`; model eval needs a signed-in eval caller) |
+| 10 | Cross-user isolation | 4 / 8 (`tests/memory-store.test.ts`, `tests/memory-provider.test.ts`, `tests/projects.test.ts`) |
 
 ## Running
 
