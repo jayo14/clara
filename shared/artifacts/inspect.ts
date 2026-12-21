@@ -144,6 +144,9 @@ function withWarnings(base: Omit<InspectionResult, "inspection" | "warnings">, i
   return { ...base, inspection, warnings: qualityWarnings(inspection) };
 }
 
+/** Text someone still has to fill in, such as "[your survey]" or "[XX]%". */
+const PLACEHOLDER = /lorem ipsum|\bTODO\b|\[(?:insert|your|xx+|tbd)\b/i;
+
 /** Defects worth fixing before a file is handed over. These are checks, not taste. */
 export function qualityWarnings(i: Inspection): string[] {
   const w: string[] = [];
@@ -151,7 +154,7 @@ export function qualityWarnings(i: Inspection): string[] {
     case "docx":
       if (i.wordCount === 0) w.push("The document has no text.");
       else if (i.headings.length === 0 && i.wordCount > 300) w.push("A long document with no headings: add a structure.");
-      if (i.paragraphs.some((p) => /lorem ipsum|\bTODO\b|\[insert/i.test(p.text))) w.push("Placeholder text is left in the document.");
+      if (i.paragraphs.some((p) => PLACEHOLDER.test(p.text))) w.push("Placeholder text is left in the document.");
       break;
     case "xlsx":
       if (i.sheets.length === 0) w.push("The workbook has no sheets.");
@@ -165,7 +168,7 @@ export function qualityWarnings(i: Inspection): string[] {
       i.slides.forEach((s) => {
         if (!s.title && s.text.length === 0 && s.images === 0) w.push(`Slide ${s.index} is blank.`);
         if (s.text.join(" ").split(/\s+/).length > 120) w.push(`Slide ${s.index} is crowded (over 120 words).`);
-        if (/lorem ipsum|\bTODO\b|\[insert/i.test(s.text.join(" "))) w.push(`Slide ${s.index} has placeholder text.`);
+        if (PLACEHOLDER.test(s.text.join(" "))) w.push(`Slide ${s.index} has placeholder text.`);
       });
       break;
     case "pdf":

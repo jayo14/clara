@@ -138,6 +138,19 @@ export async function listTasks(db: Db, ownerId: string, limit = 200): Promise<T
   });
 }
 
+/** One of the person's tasks as its own screen needs it, or null when it isn't theirs. */
+export async function taskFor(
+  db: Db,
+  ownerId: string,
+  sessionId: string,
+): Promise<{ title: string; status: TaskStatus | null; waitingFor: string | null; failure: string | null; plan: TaskPlan | null } | null> {
+  const [row] = await db
+    .select({ title: chat.title, status: chat.status, waitingFor: chat.waitingFor, failure: chat.failure, plan: chat.plan })
+    .from(chat)
+    .where(and(eq(chat.sessionId, sessionId), eq(chat.ownerId, ownerId)));
+  return row ?? null;
+}
+
 export type TaskFilter = "all" | "active" | "waiting" | "done";
 
 export function matchesFilter(task: Pick<Task, "status">, filter: TaskFilter): boolean {

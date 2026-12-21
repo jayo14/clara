@@ -71,3 +71,8 @@ export async function repoChanges(db: Db, ownerId: string, sessionId: string): P
     .where(and(eq(repoChange.ownerId, ownerId), eq(repoChange.sessionId, sessionId)))
     .orderBy(desc(repoChange.updatedAt));
 }
+
+/** Every repository change of the person's, across tasks, newest first. */
+export async function allRepoChanges(db: Db, ownerId: string, limit = 100): Promise<RepoChange[]> {
+  return db.select().from(repoChange).where(eq(repoChange.ownerId, ownerId)).orderBy(desc(repoChange.updatedAt)).limit(limit);
+}
