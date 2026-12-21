@@ -1,9 +1,7 @@
 "use client";
 
-import { InputGroup, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 import type { FileUIPart } from "ai";
-import { ArrowUpIcon } from "lucide-react";
 import { nanoid } from "nanoid";
 import type {
   ChangeEventHandler,
@@ -15,7 +13,6 @@ import type {
   KeyboardEventHandler,
 } from "react";
 import {
-  Children,
   createContext,
   useCallback,
   useContext,
@@ -48,6 +45,8 @@ interface AttachmentsContext {
   add: (files: File[] | FileList) => void;
   remove: (id: string) => void;
   clear: () => void;
+  /** Opens the file picker. */
+  pick: () => void;
 }
 
 const LocalAttachmentsContext = createContext<AttachmentsContext | null>(null);
@@ -91,6 +90,7 @@ export const PromptInput = ({
   const formRef = useRef<HTMLFormElement | null>(null);
   const [files, setFiles] = useState<(FileUIPart & { id: string })[]>([]);
   const filesRef = useRef(files);
+  const pickerRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     filesRef.current = files;
@@ -203,7 +203,8 @@ export const PromptInput = ({
     [add],
   );
 
-  const attachments = useMemo(() => ({ add, clear, files, remove }), [add, clear, files, remove]);
+  const pick = useCallback(() => pickerRef.current?.click(), []);
+  const attachments = useMemo(() => ({ add, clear, files, pick, remove }), [add, clear, files, pick, remove]);
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = useCallback(
     async (event) => {
@@ -239,19 +240,13 @@ export const PromptInput = ({
         className="hidden"
         multiple={multiple}
         onChange={handleChange}
+        ref={pickerRef}
+        tabIndex={-1}
         title="Upload files"
         type="file"
       />
       <form className="w-full" onSubmit={handleSubmit} ref={formRef} {...props}>
-        <InputGroup
-          className={cn(
-            "overflow-hidden rounded-2xl bg-card/80 shadow-sm backdrop-blur-md",
-            "focus-within:border-foreground! has-[[data-slot=input-group-control]:focus-visible]:border-foreground!",
-            className,
-          )}
-        >
-          {children}
-        </InputGroup>
+        <div className={cn("rounded-[26px] border bg-card focus-within:border-primary", className)}>{children}</div>
       </form>
     </LocalAttachmentsContext.Provider>
   );
@@ -263,7 +258,7 @@ export const PromptInputTextarea = ({
   className,
   placeholder = "What would you like to know?",
   ...props
-}: ComponentProps<typeof InputGroupTextarea>) => {
+}: ComponentProps<"textarea">) => {
   const attachments = usePromptInputAttachments();
   const [isComposing, setIsComposing] = useState(false);
 
@@ -317,8 +312,8 @@ export const PromptInputTextarea = ({
   const handleCompositionStart = useCallback(() => setIsComposing(true), []);
 
   return (
-    <InputGroupTextarea
-      className={cn("field-sizing-content max-h-48 min-h-18 text-base md:text-sm", className)}
+    <textarea
+      className={cn("field-sizing-content max-h-48 min-w-0 resize-none border-0 bg-transparent outline-none", className)}
       name="message"
       onCompositionEnd={handleCompositionEnd}
       onCompositionStart={handleCompositionStart}
@@ -330,41 +325,3 @@ export const PromptInputTextarea = ({
     />
   );
 };
-
-export const PromptInputButton = ({
-  variant = "ghost",
-  className,
-  size,
-  ...props
-}: ComponentProps<typeof InputGroupButton>) => (
-  <InputGroupButton
-    className={cn(
-      "rounded-full",
-      variant === "outline" && "bg-card hover:bg-card dark:hover:bg-input/30",
-      className,
-    )}
-    size={size ?? (Children.count(props.children) > 1 ? "sm" : "icon-sm")}
-    type="button"
-    variant={variant}
-    {...props}
-  />
-);
-
-export const PromptInputSubmit = ({
-  className,
-  variant = "default",
-  size = "icon-sm",
-  children,
-  ...props
-}: ComponentProps<typeof InputGroupButton>) => (
-  <InputGroupButton
-    aria-label="Submit"
-    className={cn("absolute right-2.5 bottom-2.5 rounded-full", className)}
-    size={size}
-    type="submit"
-    variant={variant}
-    {...props}
-  >
-    {children ?? <ArrowUpIcon className="size-4" />}
-  </InputGroupButton>
-);
