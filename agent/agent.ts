@@ -1,5 +1,6 @@
 import { defineAgent } from "eve";
 import { DELEGATION_LIMITS } from "./lib/contracts";
+import { exhaustedAssignments, MAX_ATTEMPTS_PER_ASSIGNMENT } from "./lib/failures";
 import { claraModel } from "./lib/models";
 import { delegationLedger, requestedAssignments } from "./lib/ledger";
 import { decidePermission } from "./lib/permissions";
@@ -26,7 +27,14 @@ export default defineAgent({
   // Applies to every call Clara makes and to local subagent sessions (ADR 0004).
   approval: ({ toolName, toolInput }) => {
     if (toolName === "delegate") {
-      const { spawned } = delegationLedger.get();
+      const { spawned, attempts } = delegationLedger.get();
+      const exhausted = exhaustedAssignments(toolInput, attempts ?? {});
+      if (exhausted.length > 0) {
+        return {
+          type: "denied",
+          reason: `Already ran ${exhausted.join(", ")} ${MAX_ATTEMPTS_PER_ASSIGNMENT} times. Change the approach (new id, brief or specialist), do it yourself, or tell the user what is blocked.`,
+        };
+      }
       const requested = requestedAssignments(toolInput);
       if (spawned + requested > DELEGATION_LIMITS.maxDelegationsPerSession) {
         return {

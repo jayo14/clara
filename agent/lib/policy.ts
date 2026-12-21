@@ -192,6 +192,7 @@ export function blockedByDependency(assignment: AgentAssignment, failedDeps: str
     recommendations: [],
     timedOut: false,
     durationMs: 0,
+    started: false,
   };
 }
 
@@ -205,7 +206,13 @@ export function normalizeResult(
   outcome: ChildOutcome,
   durationMs: number,
 ): AgentResult {
-  const base = { taskId: assignment.taskId, id: assignment.id, target: assignment.target as SpecialistName, durationMs };
+  const base = {
+    taskId: assignment.taskId,
+    id: assignment.id,
+    target: assignment.target as SpecialistName,
+    durationMs,
+    started: true,
+  };
   if (outcome.kind === "timeout") {
     return {
       ...base,

@@ -4,10 +4,25 @@ import { defineState } from "eve/context";
  * Per-session delegation ledger. Updated by agent/hooks/delegation-ledger.ts when a
  * `delegate` call settles, read by the root approval policy before the next one.
  */
-export const delegationLedger = defineState("clara.delegation-ledger", () => ({
+export interface DelegationLedger {
+  spawned: number;
+  calls: number;
+  /** Agents started per assignment id, retries included. Bounded by MAX_ATTEMPTS_PER_ASSIGNMENT. */
+  attempts?: Record<string, number>;
+}
+
+export const delegationLedger = defineState<DelegationLedger>("clara.delegation-ledger", () => ({
   spawned: 0,
   calls: 0,
+  attempts: {},
 }));
+
+/** Adds one attempt for each assignment id that started an agent. */
+export function recordAttempts(attempts: Readonly<Record<string, number>> | undefined, ids: readonly string[]): Record<string, number> {
+  const next = { ...(attempts ?? {}) };
+  for (const id of ids) next[id] = (next[id] ?? 0) + 1;
+  return next;
+}
 
 /** How many agents a settled `delegate` output says it actually started. */
 export function spawnedFromOutput(output: unknown): number {

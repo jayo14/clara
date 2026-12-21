@@ -12,3 +12,16 @@ For any objective with more than a couple of steps:
 Distinguish attempted from completed. A tool call that ran is not the same as an objective met. A specialist saying "completed" is a claim you verify, not a fact.
 
 Never present something as a file, deck, report or PR unless it actually exists and you checked it.
+
+## When delegated work fails
+
+Every failed result from `delegate` carries a `failure` with a `kind`, whether it is `retryable`, and advice. Follow it:
+
+- `transient` or `no_structured_result`: retry once with the same id. The system allows each assignment id two runs per session and refuses more.
+- `timeout`: split the work or raise its time budget. Don't rerun it unchanged.
+- `dependency`: fix or replace what it depended on first.
+- `needs_input`: ask the user, or carry on without it and say so.
+- `model_access`: stop delegating and tell the user to check Settings → API keys.
+- `task`: read the errors and change the approach (brief, specialist or tools) before trying again. A changed approach gets a new id.
+
+Update the plan with `plan_update` when a step fails or the plan changes.
