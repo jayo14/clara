@@ -44,3 +44,10 @@ export function getKeyStore(): Promise<KeyStore> {
 export function githubSignInEnabled(): boolean {
   return Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
 }
+
+/** True when this person has no saved key and the platform key isn't available to them. */
+export async function needsApiKey(userId: string): Promise<boolean> {
+  const { platformFallbackAllowed } = await import("../../../shared/model-routing");
+  if (platformFallbackAllowed()) return false;
+  return (await (await getKeyStore()).activeProvider(userId)) === null;
+}

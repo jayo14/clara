@@ -32,22 +32,29 @@ import { Button } from "@/components/ui/button";
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace";
 import { cn } from "@/lib/utils";
 import { AgentMessage } from "./agent-message";
+import { AppNav } from "./app-nav";
+import { recordChatAction, touchChatAction } from "@/app/chat-actions";
 import { WEB_CHAT_AGENT } from "@/app/eve-agent";
 
-const DEFAULT_AGENT_NAME = "eve-agent";
+const DEFAULT_AGENT_NAME = "Clara";
 const AGENT_NAME = WEB_CHAT_AGENT ?? DEFAULT_AGENT_NAME;
 
 export function AgentChat({
   sessionId,
   sessionless = false,
+  needsKey = false,
 }: {
   readonly sessionId?: string;
   readonly sessionless?: boolean;
+  /** The person has no API key saved and the platform key isn't available to them. */
+  readonly needsKey?: boolean;
 }) {
   const [cancellationError, setCancellationError] = useState<string>();
   const [endedSessionId, setEndedSessionId] = useState<string>();
   const [hasInputText, setHasInputText] = useState(false);
   const hasSubmittedMessage = useRef(false);
+  const firstMessage = useRef("");
+  const recordedSessionId = useRef<string | undefined>(sessionId);
   const replaceSessionRoute = (nextSessionId: string) => {
     if (sessionId !== undefined) return;
     const pathname = `/s/${encodeURIComponent(nextSessionId)}`;
@@ -70,6 +77,10 @@ export function AgentChat({
     onSessionChange(session) {
       if (hasSubmittedMessage.current && session !== undefined) {
         replaceSessionRoute(session.sessionId);
+        if (recordedSessionId.current !== session.sessionId) {
+          recordedSessionId.current = session.sessionId;
+          void recordChatAction(session.sessionId, firstMessage.current).catch(() => undefined);
+        }
       }
     },
   });
@@ -91,7 +102,9 @@ export function AgentChat({
   const failed =
     isBusy || isResuming ? undefined : failure(agent.view, turns(agent.view).at(-1)?.turnId);
   const turnFailure =
-    failed?.code === "MODEL_CALL_FAILED"
+    failed?.code === "MODEL_AUTHORIZATION_FAILED" || failed?.code === "MODEL_CREDENTIAL_FAILED"
+      ? "Clara couldn't use your API key. Add or check a key in Settings → API keys, then try again."
+      : failed?.code === "MODEL_CALL_FAILED"
       ? failed.hint !== undefined
         ? `${failed.message} ${failed.hint}`
         : "The model is temporarily unavailable. Please try again."
@@ -128,7 +141,11 @@ export function AgentChat({
     setHasInputText(false);
     setCancellationError(undefined);
     hasSubmittedMessage.current = true;
-    if (agent.session !== undefined) replaceSessionRoute(agent.session.sessionId);
+    if (firstMessage.current.length === 0) firstMessage.current = text;
+    if (agent.session !== undefined) {
+      replaceSessionRoute(agent.session.sessionId);
+      void touchChatAction(agent.session.sessionId).catch(() => undefined);
+    }
     const options = turnOpen ? { turnPolicy: "steer" as const } : undefined;
 
     if (message.files.length === 0) {
@@ -170,6 +187,7 @@ export function AgentChat({
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+      <AppNav />
       {showConversationLayout ? (
         <ChatHeader canStartNewChat={activeSessionId !== undefined} />
       ) : null}
@@ -229,6 +247,17 @@ export function AgentChat({
         {showConversationLayout ? null : (
           <div className="flex flex-col items-center gap-3 text-center">
             <h1 className="font-medium text-5xl tracking-tighter">{AGENT_NAME}</h1>
+            {needsKey ? (
+              <p className="text-muted-foreground text-sm">
+                Add an API key in{" "}
+                <a className="underline underline-offset-4" href="/settings/keys">
+                  Settings → API keys
+                </a>{" "}
+                so Clara can run on your own account.
+              </p>
+            ) : (
+              <p className="text-muted-foreground text-sm">Give Clara an objective. She plans it, brings in specialists and checks the result.</p>
+            )}
           </div>
         )}
         <div className="w-full">{composer}</div>
