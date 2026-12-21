@@ -75,9 +75,9 @@ Scope changed 2026-12-21: the web client and bring-your-own-key moved here from 
 
 **Exit:** a user can run a long task, leave, and return to a full execution view.
 
-## Milestone 5 — Cloud codebase workspace
+## Milestone 5 — Cloud codebase workspace (built; live GitHub run pending a deployment with GitHub OAuth)
 
-- GitHub connection (registry first: `eve registry search github`).
+- GitHub connection: the user links GitHub in Settings (ADR 0007). The registry's `extension/github-tools` and eve's `eve/extensions/git` need a Vercel Connect connector; they remain the upgrade path.
 - Developer flow: clone into sandbox, branch, edit, test, commit, push, open PR, watch CI.
 - Sandbox network policy: allow-list registries and GitHub only.
 - Default branch protection enforced in the tool layer.

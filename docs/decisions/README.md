@@ -11,3 +11,4 @@ Supersede rather than edit an accepted ADR.
 | [0004](0004-permissions-in-agent-approval-policy.md) | Permission tiers live in the root approval policy | Accepted |
 | [0005](0005-byok-through-eve-model-auth.md) | Bring-your-own-key runs through eve's model auth | Accepted |
 | [0006](0006-better-auth-for-web-sign-in.md) | Better Auth for web sign-in, verified in the eve channel | Accepted |
+| [0007](0007-codebase-workspace-with-user-github-token.md) | Codebase workspace on the user's own GitHub account | Accepted |
