@@ -65,3 +65,14 @@ describe("decidePermission", () => {
     expect(decidePermission("bash", undefined)).toBeUndefined();
   });
 });
+
+describe("codebase workspace tools", () => {
+  it("asks before anything that changes GitHub and runs the rest directly", async () => {
+    const { decidePermission } = await import("../agent/lib/permissions");
+    expect(decidePermission("repo_push", { repo: "a/b" })).toBe("user-approval");
+    expect(decidePermission("repo_open_pr", { repo: "a/b", title: "x", body: "" })).toBe("user-approval");
+    expect(decidePermission("repo_clone", { repo: "a/b", branch: "clara/x" })).toBeUndefined();
+    expect(decidePermission("repo_checks", { repo: "a/b" })).toBeUndefined();
+    expect(decidePermission("plan_update", { steps: [] })).toBeUndefined();
+  });
+});
