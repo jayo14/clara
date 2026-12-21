@@ -3,6 +3,7 @@
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Card, Chip } from "@/components/clara/ui";
+import type { Shared } from "@/lib/use-work";
 import { SURFACE_LABELS, SURFACES, type Surface, surfaceFor, type View } from "@/lib/work-types";
 import { cn } from "@/lib/utils";
 import { Composer, type ComposerHandle, type Mention } from "../composer";
@@ -83,6 +84,28 @@ export function WorkCard({ header, children }: { readonly header: ReactNode; rea
         <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
       </Card>
     </main>
+  );
+}
+
+/** What happened to the link, and the way to turn it off again. */
+export function ShareNotice({ shared, onChange }: { readonly shared: Shared; readonly onChange: (next: Shared) => void }) {
+  const { text, turnOff } = shared;
+  return (
+    <>
+      <span className="break-all">{text}</span>
+      {turnOff ? (
+        <button
+          className="flex-none font-semibold underline underline-offset-3"
+          onClick={async () => {
+            const next = await turnOff();
+            onChange(next.startsWith("Sharing is off") ? { text: next } : { text: next, turnOff });
+          }}
+          type="button"
+        >
+          Turn off
+        </button>
+      ) : null}
+    </>
   );
 }
 

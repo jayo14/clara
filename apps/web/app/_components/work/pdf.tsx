@@ -3,20 +3,20 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { PillButton, pillClass } from "@/components/clara/ui";
-import { shareLink } from "@/lib/use-work";
+import { type Shared, shareLink } from "@/lib/use-work";
 import { cn } from "@/lib/utils";
 import { ChecksCard } from "../cards";
 import { standing, useTask } from "../session";
 import { Thread } from "../thread";
 import { downloadUrl, useHat, useSurfaceFile } from "./file";
 import { FilePicker } from "./file-picker";
-import { Action, ActionLink, ChatColumn, Empty, SurfaceHeader, WorkCard } from "./shell";
+import { Action, ActionLink, ChatColumn, Empty, ShareNotice, SurfaceHeader, WorkCard } from "./shell";
 
 export function PdfWork() {
   const task = useTask();
   const hat = useHat("document-analyst", "document");
   const { files, id, detail, failed } = useSurfaceFile("pdf");
-  const [shared, setShared] = useState<string>();
+  const [shared, setShared] = useState<Shared>();
   return (
     <>
       <ChatColumn placeholder="Ask Clara to change this PDF" standing={standing(task, { working: "Rendering", finished: "Rendered" })}>
@@ -50,8 +50,8 @@ export function PdfWork() {
         }
       >
         {shared ? (
-          <p aria-live="polite" className="flex-none border-line-soft border-b bg-sage px-4 py-2 text-[13px] text-primary">
-            {shared}
+          <p aria-live="polite" className="flex flex-none items-center gap-3 border-line-soft border-b bg-sage px-4 py-2 text-[13px] text-primary">
+            <ShareNotice onChange={setShared} shared={shared} />
           </p>
         ) : null}
         {detail ? (

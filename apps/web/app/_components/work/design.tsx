@@ -7,12 +7,12 @@ import { Icon, type IconName } from "@/components/clara/icons";
 import { Card, Label, primaryClass } from "@/components/clara/ui";
 import { toolParts } from "@/lib/activity";
 import { frameDocument, frameFiles } from "@/lib/frame";
-import { shareLink, useCanvas } from "@/lib/use-work";
+import { type Shared, shareLink, useCanvas } from "@/lib/use-work";
 import { cn } from "@/lib/utils";
 import { standing, useTask } from "../session";
 import { Thread } from "../thread";
 import { CommentBox } from "./doc";
-import { Action, ChatColumn, SurfaceHeader, WorkCard } from "./shell";
+import { Action, ChatColumn, ShareNotice, SurfaceHeader, WorkCard } from "./shell";
 
 type Frame = Extract<DesignItemData, { kind: "frame" }> & { id: string };
 type Comment = Extract<DesignItemData, { kind: "comment" }> & { id: string };
@@ -50,6 +50,7 @@ export function DesignWork() {
   const [pin, setPin] = useState<string>();
   const [asking, setAsking] = useState<string>();
   const [notice, setNotice] = useState<string>();
+  const [shared, setShared] = useState<Shared>();
   const board = useRef<HTMLDivElement>(null);
   const placed = useRef(false);
 
@@ -76,6 +77,7 @@ export function DesignWork() {
   const save = async (change: CanvasEdit) => {
     const error = await edit(change);
     setNotice(error ?? undefined);
+    setShared(undefined);
     return error;
   };
   const patch = (id: string, change: { x?: number; y?: number; width?: number; height?: number }) =>
@@ -202,7 +204,14 @@ export function DesignWork() {
           <SurfaceHeader surface="design">
             {frames.length > 0 && task.id ? (
               <>
-                <Action onClick={async () => setNotice(await shareLink("design", task.id as string))}>Share</Action>
+                <Action
+                  onClick={async () => {
+                    setNotice(undefined);
+                    setShared(await shareLink("design", task.id as string));
+                  }}
+                >
+                  Share
+                </Action>
                 <Action disabled={!frames.some((f) => f.html)} onClick={() => void exportFrames().catch(() => setNotice("The export didn't work. Try again."))} primary>
                   Export
                 </Action>
@@ -359,7 +368,7 @@ export function DesignWork() {
             </Card>
           ) : null}
           <div className="pointer-events-none absolute inset-x-0 bottom-4.5 flex flex-col items-center gap-2">
-            {removing || notice ? (
+            {removing || notice || shared ? (
               <div aria-live="polite" className="pointer-events-auto flex max-w-[90%] items-center gap-3 rounded-full border bg-card px-4 py-2 text-[13px]" onPointerDown={(e) => e.stopPropagation()}>
                 {removing ? (
                   <>
@@ -379,8 +388,10 @@ export function DesignWork() {
                       Keep
                     </button>
                   </>
-                ) : (
+                ) : notice || !shared ? (
                   <span className="break-all">{notice}</span>
+                ) : (
+                  <ShareNotice onChange={setShared} shared={shared} />
                 )}
               </div>
             ) : null}

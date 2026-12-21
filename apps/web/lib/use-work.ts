@@ -152,15 +152,27 @@ async function post(url: string, body: unknown): Promise<string | null> {
   }
 }
 
-/** Makes a link to one file or canvas and copies it. Returns what to tell the person. */
-export async function shareLink(kind: "artifact" | "design", targetId: string): Promise<string> {
-  const res = await fetch("/api/shares", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, targetId }) }).catch(() => null);
-  if (!res?.ok) return "The link wasn't made. Try again.";
+export interface Shared {
+  readonly text: string;
+  /** Turns off every link to it, when there is one. Returns what to tell the person. */
+  readonly turnOff?: () => Promise<string>;
+}
+
+const shares = (method: "POST" | "DELETE", kind: "artifact" | "design", targetId: string) =>
+  fetch("/api/shares", { method, headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, targetId }) }).catch(() => null);
+
+/** Makes a link to one file or canvas and copies it. */
+export async function shareLink(kind: "artifact" | "design", targetId: string): Promise<Shared> {
+  const res = await shares("POST", kind, targetId);
+  if (!res?.ok) return { text: "The link wasn't made. Try again." };
   const { path, days } = (await res.json()) as { path: string; days: number };
   const url = `${window.location.origin}${path}`;
   const copied = await navigator.clipboard.writeText(url).then(
     () => true,
     () => false,
   );
-  return copied ? `Link copied. Anyone with it can view this for ${days} days.` : url;
+  return {
+    text: copied ? `Link copied. Anyone with it can view this for ${days} days.` : url,
+    turnOff: async () => ((await shares("DELETE", kind, targetId))?.ok ? "Sharing is off. Links to this no longer open." : "Sharing is still on. Try again."),
+  };
 }
