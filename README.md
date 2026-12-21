@@ -17,7 +17,7 @@ execution environments. Real deliverables.**
 | [EVALUATIONS.md](EVALUATIONS.md) | Evals, unit tests and acceptance scenarios |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
 
-## What works today (milestones 1, 2, 5 and 6)
+## What works today (milestones 1, 2, 5, 6 and 7)
 
 - **Clara (root agent):** identity and operating instructions, planning and verification skills,
   built-in sandbox tools (bash, files, web search/fetch).
@@ -47,6 +47,12 @@ execution environments. Real deliverables.**
   refused), returns what it found so the agent can fix problems, and keeps numbered versions. Files
   show up as cards in the chat and under **Files**, with previews (document outline, sheet grids,
   slide cards, the PDF itself) and owner-only downloads. Storage is private Vercel Blob.
+- **Connectors and skills:** connect Gmail, Google Drive and Google Calendar in Settings →
+  Connections (Google's official Workspace MCP servers, on your own Google account), and Notion and
+  Slack through Vercel Connect. Clara checks what you've connected with `capabilities`, finds each
+  service's tools on demand, and loads procedures such as inbox triage, meeting prep and workspace
+  research as skills. Reading and drafting run on their own; sending, posting, booking, editing,
+  sharing and deleting wait for your approval.
 - **Recovery:** every failed specialist result says what kind of failure it was and whether a retry can
   help; each assignment may run at most twice per session.
 
