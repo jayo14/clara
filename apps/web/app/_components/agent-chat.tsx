@@ -33,6 +33,7 @@ import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace";
 import { cn } from "@/lib/utils";
 import { AgentMessage } from "./agent-message";
 import { AppNav } from "./app-nav";
+import { SessionArtifacts } from "./artifact-card";
 import { recordChatAction, touchChatAction } from "@/app/chat-actions";
 import { WEB_CHAT_AGENT } from "@/app/eve-agent";
 
@@ -229,6 +230,7 @@ export function AgentChat({
                 />
               ),
             )}
+            <SessionArtifacts busy={isBusy || turnOpen} sessionId={activeSessionId} />
             {showPendingThinking ? <PendingActivity activity={now} /> : null}
             {errorMessage ? <ErrorMessage message={errorMessage} /> : null}
           </ConversationContent>
