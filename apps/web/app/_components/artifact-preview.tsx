@@ -82,7 +82,8 @@ function SheetPreview({ sheet }: { readonly sheet: XlsxSheet }) {
       <h3 className="font-medium text-sm">
         {sheet.name}{" "}
         <span className="text-muted-foreground">
-          · {sheet.rows} rows{sheet.formulas ? ` · ${sheet.formulas} formulas` : ""}
+          · {sheet.rows} {sheet.rows === 1 ? "row" : "rows"}
+          {sheet.formulas ? ` · ${sheet.formulas} ${sheet.formulas === 1 ? "formula" : "formulas"}` : ""}
         </span>
       </h3>
       <Grid rows={sheet.preview} />

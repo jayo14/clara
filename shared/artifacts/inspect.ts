@@ -447,7 +447,7 @@ function inspectText(name: string, bytes: Uint8Array, format: "csv" | "md" | "tx
   }
   // biome-ignore lint/suspicious/noControlCharactersInRegex: binary data check
   if (/\u0000/.test(text)) throw new ArtifactRejected("NOT_TEXT", `${name} contains binary data.`);
-  const lines = text.split(/\r?\n/);
+  const lines = text.replace(/\r?\n$/, "").split(/\r?\n/);
   const excerpt = text.length > EXCERPT_CHARS ? `${text.slice(0, EXCERPT_CHARS)}…` : text;
   const result: TextInspection = { kind: "text", format, lines: lines.length, excerpt };
   if (format === "csv") result.table = parseCsv(text, PREVIEW_ROWS).map((r) => r.slice(0, PREVIEW_COLS));
