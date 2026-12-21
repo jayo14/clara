@@ -1,12 +1,14 @@
 import { defineAgent } from "eve";
 import { DELEGATION_LIMITS } from "./lib/contracts";
+import { claraModel } from "./lib/models";
 import { delegationLedger, requestedAssignments } from "./lib/ledger";
 import { decidePermission } from "./lib/permissions";
 
 export default defineAgent({
   description: "Clara, the root orchestrator. Owns the user's objective end to end.",
-  // Advanced profile: planning, orchestration and verification.
-  model: "anthropic/claude-opus-5.5",
+  // Advanced profile: planning, orchestration and verification. Runs on the signed-in
+  // user's own provider key when they saved one (ADR 0005).
+  model: claraModel("advanced"),
   reasoning: "high",
   // The built-in `agent` tool would let the model spawn root copies outside Clara's
   // budgets. All spawning goes through agent/tools/delegate.ts (ADR 0002).

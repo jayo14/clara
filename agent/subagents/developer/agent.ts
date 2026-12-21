@@ -1,9 +1,11 @@
 import { defineAgent } from "eve";
 import { SPECIALISTS } from "../../lib/contracts";
+import { claraModel } from "../../lib/models";
 
 export default defineAgent({
   description: SPECIALISTS["developer"].description,
-  model: "anthropic/claude-opus-5.5",
+  // Same user key as Clara: child sessions run with the sender's auth.
+  model: claraModel("advanced"),
   reasoning: "high",
   // Reached only through Clara's `delegate` tool, never called directly (ADR 0002).
   tool: false,
