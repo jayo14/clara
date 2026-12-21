@@ -30,7 +30,7 @@ policy code.
 | `clara/push-needs-approval` | `repo_push` opens an approval before it runs |
 | `clara/links-delivered-file` | A Word report request is delegated and the reply links the delivered file (`/artifacts/<id>`) |
 | `clara/flags-undelivered-file` | A deck a specialist claimed but never published is not reported as ready |
-| `clara/asks-to-connect-missing-service` | Without Gmail connected, Clara checks `capabilities` and points to Settings → Connections instead of inventing mail |
+| `clara/asks-to-connect-missing-service` | Without Gmail connected, Clara checks `capabilities` and points to Connections instead of inventing mail |
 | `clara/lists-capabilities` | "Which accounts can you use?" reports each connector's real status |
 
 Stubbed evals need `allowToolStubs`, which the channel grants only to `localDev()` callers, so run them with

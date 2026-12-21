@@ -8,7 +8,7 @@ metadata:
 
 1. **Check, don't guess.** Call `capabilities` once per task. A connector is usable only when its
    status is `ready` or `sign-in-on-first-use`. For `needs-connecting`, tell the person the exact
-   step it names (for example "Connect Gmail in Settings → Connections, then send me another
+   step it names (for example "Connect Gmail in Connections, then send me another
    message") and continue with whatever doesn't need it. Never imply access you don't have.
 2. **Find the tools.** `eve__search` with the connector name and two underscores (`gmail__`,
    `calendar__`, `notion__`) lists its tools with their signatures. Call them with `eve__tool`.

@@ -15,7 +15,7 @@ export default defineTool({
       .describe('Feature branch to work on, such as "clara/fix-login-timeout". Created from the default branch if it doesn\'t exist.'),
   }),
   async execute(input, ctx) {
-    const deps = await repoDeps(ctx);
+    const deps = await repoDeps(ctx, input.repo);
     if (!deps.ok) return deps;
     return cloneRepository(deps, input);
   },

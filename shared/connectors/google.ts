@@ -49,7 +49,7 @@ export interface GoogleLink {
   linkedAt: string | null;
 }
 
-/** What Settings → Connections shows. Metadata only. */
+/** What Connections shows. Metadata only. */
 export async function googleLink(db: Db, userId: string): Promise<GoogleLink> {
   const row = await googleAccount(db, userId);
   if (!row) return { linked: false, connectors: [], linkedAt: null };

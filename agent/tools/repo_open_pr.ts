@@ -17,7 +17,7 @@ export default defineTool({
     draft: z.boolean().optional().describe("Open as a draft. Use when tests fail or the work is incomplete."),
   }),
   async execute(input, ctx) {
-    const deps = await repoDeps(ctx);
+    const deps = await repoDeps(ctx, input.repo);
     if (!deps.ok) return deps;
     return openPullRequest(deps, input);
   },

@@ -35,7 +35,7 @@ export interface GitHubConnection {
   connectedAt: string | null;
 }
 
-/** What Settings → GitHub shows. Metadata only, never the token. */
+/** What Connections shows. Metadata only, never the token. */
 export async function githubConnection(db: Db, userId: string): Promise<GitHubConnection> {
   const [row] = await db
     .select({ scope: account.scope, createdAt: account.createdAt })

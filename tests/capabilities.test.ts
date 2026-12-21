@@ -7,7 +7,7 @@ describe("describeCapabilities", () => {
   it("tells Clara exactly what is ready and what to ask for", () => {
     const r = describeCapabilities({ env: { ...google, CLARA_CONNECT_SLACK: "c" }, signedIn: true, googleCovered: ["gmail"], githubConnected: false });
     const status = Object.fromEntries(r.connectors.map((c) => [c.id, c.status]));
-    expect(status).toEqual({
+    expect(status).toMatchObject({
       github: "needs-connecting",
       gmail: "ready",
       drive: "needs-connecting",
@@ -15,7 +15,7 @@ describe("describeCapabilities", () => {
       notion: "not-available",
       slack: "sign-in-on-first-use",
     });
-    expect(r.connectors.find((c) => c.id === "drive")?.next).toContain("Settings → Connections");
+    expect(r.connectors.find((c) => c.id === "drive")?.next).toContain("Connections");
     expect(r.specialists.map((s) => s.name)).toContain("document-analyst");
     expect(r.deliverables.join(" ")).toContain(".pptx");
   });

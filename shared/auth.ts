@@ -44,7 +44,7 @@ export function createAuth(db: Db, env: AuthEnv, extra: Pick<BetterAuthOptions, 
     // `repo` lets Clara clone, push branches and open pull requests as this person (milestone 5).
     socialProviders: {
       ...(env.github ? { github: { ...env.github, scope: [...GITHUB_SCOPES] } } : {}),
-      // Google is only linked from Settings → Connections, one service's scopes at a time
+      // Google is only linked from Connections, one service's scopes at a time
       // (include_granted_scopes keeps earlier grants). Offline access gives a refresh token.
       ...(env.google ? { google: { ...env.google, accessType: "offline" as const, prompt: "consent" as const } } : {}),
     },

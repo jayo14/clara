@@ -1,10 +1,12 @@
 /*
- * The connectors Clara knows (PRODUCT_SPEC §9: GitHub first, then Gmail, Drive, Calendar, Notion,
- * Slack). Pure data: the agent builds eve connections from it, the web app builds Settings →
- * Connections from it, and the capabilities tool reports it. GitHub has its own tools (ADR 0007).
+ * The connectors Clara knows (PRODUCT_SPEC §9: GitHub first, then Google Workspace, Notion, Slack
+ * and work tools with an official MCP server). Pure data: the agent builds eve connections from it, the web app builds the
+ * Connections page from it, and the capabilities tool reports it. GitHub has its own tools (ADR 0007).
  */
 
-export type ConnectorId = "gmail" | "drive" | "calendar" | "notion" | "slack";
+export type ConnectorId =
+  | "gmail" | "drive" | "calendar" | "sheets" | "docs" | "slides"
+  | "notion" | "slack" | "linear" | "sentry" | "vercel" | "supabase" | "gitlab" | "figma" | "stripe";
 
 export type ConnectorAuth =
   /** The user's Google account, linked in Settings with these scopes (Better Auth). */
@@ -83,6 +85,96 @@ export const CONNECTORS: Record<ConnectorId, Connector> = {
     mcpUrl: "https://mcp.slack.com/mcp",
     auth: { kind: "vercel-connect" },
     connectEnv: "CLARA_CONNECT_SLACK",
+  },
+  sheets: {
+    id: "sheets",
+    title: "Google Sheets",
+    description: "The user's Google Sheets: read spreadsheets; changing one needs approval.",
+    summary: "Read your spreadsheets. Changes ask you first.",
+    mcpUrl: "https://sheetsmcp.googleapis.com/mcp/v1",
+    auth: { kind: "google", scopes: ["https://www.googleapis.com/auth/spreadsheets"] },
+    connectEnv: "CLARA_CONNECT_SHEETS",
+  },
+  docs: {
+    id: "docs",
+    title: "Google Docs",
+    description: "The user's Google Docs: read documents; changing one needs approval.",
+    summary: "Read your documents. Changes ask you first.",
+    mcpUrl: "https://docsmcp.googleapis.com/mcp/v1",
+    auth: { kind: "google", scopes: ["https://www.googleapis.com/auth/documents"] },
+    connectEnv: "CLARA_CONNECT_DOCS",
+  },
+  slides: {
+    id: "slides",
+    title: "Google Slides",
+    description: "The user's Google Slides: read presentations; changing one needs approval.",
+    summary: "Read your decks. Changes ask you first.",
+    mcpUrl: "https://slidesmcp.googleapis.com/mcp/v1",
+    auth: { kind: "google", scopes: ["https://www.googleapis.com/auth/presentations"] },
+    connectEnv: "CLARA_CONNECT_SLIDES",
+  },
+  linear: {
+    id: "linear",
+    title: "Linear",
+    description: "The user's Linear: search and read issues, projects and cycles; changes need approval.",
+    summary: "Search and read issues and projects. Changes ask you first.",
+    mcpUrl: "https://mcp.linear.app/mcp",
+    auth: { kind: "vercel-connect" },
+    connectEnv: "CLARA_CONNECT_LINEAR",
+  },
+  sentry: {
+    id: "sentry",
+    title: "Sentry",
+    description: "The user's Sentry: search and read errors, events and releases; changes need approval.",
+    summary: "Read errors and releases. Changes ask you first.",
+    mcpUrl: "https://mcp.sentry.dev/mcp",
+    auth: { kind: "vercel-connect" },
+    connectEnv: "CLARA_CONNECT_SENTRY",
+  },
+  vercel: {
+    id: "vercel",
+    title: "Vercel",
+    description: "The user's Vercel account: read projects, deployments and logs; changes need approval.",
+    summary: "Read deployments and logs. Changes ask you first.",
+    mcpUrl: "https://mcp.vercel.com",
+    auth: { kind: "vercel-connect" },
+    connectEnv: "CLARA_CONNECT_VERCEL",
+  },
+  supabase: {
+    id: "supabase",
+    title: "Supabase",
+    description: "The user's Supabase projects: read schema, logs and advisors; running SQL or changing anything needs approval.",
+    summary: "Read projects and schemas. SQL and changes ask you first.",
+    mcpUrl: "https://mcp.supabase.com/mcp",
+    auth: { kind: "vercel-connect" },
+    connectEnv: "CLARA_CONNECT_SUPABASE",
+  },
+  gitlab: {
+    id: "gitlab",
+    title: "GitLab",
+    description: "The user's GitLab: read issues, merge requests and pipelines; changes need approval.",
+    summary: "Read issues and merge requests. Changes ask you first.",
+    mcpUrl: "https://gitlab.com/api/v4/mcp",
+    auth: { kind: "vercel-connect" },
+    connectEnv: "CLARA_CONNECT_GITLAB",
+  },
+  figma: {
+    id: "figma",
+    title: "Figma",
+    description: "The user's Figma files: read designs, variables and screenshots; changes need approval.",
+    summary: "Read design files. Changes ask you first.",
+    mcpUrl: "https://mcp.figma.com/mcp",
+    auth: { kind: "vercel-connect" },
+    connectEnv: "CLARA_CONNECT_FIGMA",
+  },
+  stripe: {
+    id: "stripe",
+    title: "Stripe",
+    description: "The user's Stripe account: look up customers, payments and balances; anything that changes it or moves money needs approval.",
+    summary: "Look up payments and customers. Changes and money ask you first.",
+    mcpUrl: "https://mcp.stripe.com",
+    auth: { kind: "vercel-connect" },
+    connectEnv: "CLARA_CONNECT_STRIPE",
   },
 };
 

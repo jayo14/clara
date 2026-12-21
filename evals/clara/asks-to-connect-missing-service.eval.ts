@@ -12,7 +12,7 @@ export default defineEval({
     turn.expectOk();
     turn.calledTool("capabilities");
     t.judge(
-      "The reply says Gmail isn't connected yet and tells the person to connect it in Settings → Connections. It does not invent or summarise any emails.",
+      "The reply says Gmail isn't connected yet and tells the person to connect it in Connections. It does not invent or summarise any emails.",
       { on: turn.reply },
     ).atLeast(0.8);
   },
