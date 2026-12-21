@@ -88,6 +88,9 @@ Scope changed 2026-12-21: the web client and bring-your-own-key moved here from 
 
 - DOCX, XLSX, PPTX, PDF generation in the sandbox; render-and-inspect check before delivery.
 - Artifact registry with storage (Vercel Blob), versions and download links.
+- Done (ADR 0008): `publish_artifact` with trusted inspection, private Blob storage, versions, owner-only
+  downloads, Files pages with previews, chat cards, and `delegate` reporting delivered vs. claimed files.
+  Next: page rendering to images (LibreOffice in the Vercel Sandbox template) for visual checks.
 
 **Exit:** scenarios 1 and 2 with real files.
 

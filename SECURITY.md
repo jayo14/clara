@@ -18,7 +18,7 @@ still open.
 | GitHub (codebase workspace) | Per-user access, no writes to default branches, approval before anything leaves the sandbox | **Enforced** (ADR 0007). The user's own OAuth token, encrypted at rest by Better Auth. `agent/lib/repo-workspace.ts` refuses protected branches, force-pushes and rewritten remotes; `repo_push` and `repo_open_pr` need approval. On Vercel the token is added at the sandbox firewall for one command; locally it goes to one `git` process via environment. Tool output is scrubbed of the token. |
 | Connectors | Credentials scoped per user, never shown to the model | Milestone 7. Use eve connections / Vercel Connect so trusted runtime code resolves tokens by user identity. |
 | Memory | Strict per-user isolation | Milestone 8. Provider must scope by authenticated principal. |
-| Artifacts | Private storage, access-checked downloads | Milestone 6. |
+| Artifacts | Private storage, access-checked downloads, no file that isn't what it claims | **Enforced** (ADR 0008). Bytes live in private Vercel Blob (Postgres locally) and are only reachable through `/api/artifacts/:id/download`, which checks the owner. `publish_artifact` inspects every file in trusted code with zip-bomb and size limits and rejects mismatched types, corrupt or encrypted files and macro-enabled Office packages. HTML and SVG are not publishable; text is never served as HTML; downloads send `nosniff` and a sandboxing CSP. |
 | Local bridge | Device-bound auth, individually granted operations, no raw shell or filesystem | Milestone 9. |
 | Audit | Immutable record of security-relevant events | eve session events today; export to a durable sink in milestone 10. |
 
