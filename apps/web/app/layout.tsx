@@ -20,8 +20,8 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "eve Next.js Starter",
-  description: "A Next.js starter for eve agents with AI Elements.",
+  title: "Clara",
+  description: "Clara, an autonomous multi-agent operator.",
 };
 
 export default function RootLayout({ children }: { readonly children: ReactNode }) {
