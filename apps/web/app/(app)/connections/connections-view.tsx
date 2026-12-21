@@ -25,7 +25,7 @@ export function ConnectionsView({ statuses, requested }: { readonly statuses: re
     .filter((g) => g.apps.length > 0);
 
   return (
-    <div className="mx-auto flex max-w-275 flex-col gap-7 px-5 pt-8 pb-14 sm:px-10 sm:pt-12">
+    <div className="mx-auto flex max-w-295 flex-col gap-7 px-5 pt-8 pb-14 sm:px-10 sm:pt-12">
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex flex-[1_1_360px] flex-col gap-2">
           <PageTitle className="text-[42px]">Connections</PageTitle>
@@ -38,7 +38,7 @@ export function ConnectionsView({ statuses, requested }: { readonly statuses: re
       <label className="flex items-center rounded-full border bg-card px-4.5 py-1.5 focus-within:border-ring focus-within:ring-4 focus-within:ring-ring/12">
         <span className="sr-only">Search apps</span>
         <input
-          className="box-content min-h-10 flex-1 bg-transparent px-0.5 text-[15px] outline-none"
+          className="box-content min-h-10 flex-1 bg-transparent px-0.5 py-px text-[15px] outline-none"
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search apps"
           type="search"

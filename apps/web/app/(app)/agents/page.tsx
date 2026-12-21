@@ -10,7 +10,7 @@ export const metadata = { title: "Agents" };
 export default async function AgentsPage() {
   await pageContext();
   return (
-    <div className="mx-auto flex max-w-275 flex-col gap-8 px-5 pt-8 pb-14 sm:px-10 sm:pt-12">
+    <div className="mx-auto flex max-w-295 flex-col gap-8 px-5 pt-8 pb-14 sm:px-10 sm:pt-12">
       <div className="flex flex-wrap items-center gap-6 rounded-[32px] bg-hat-clara px-9 py-7">
         <div className="flex flex-[1_1_360px] flex-col gap-2.5">
           <h1 className="font-normal font-serif text-[42px] text-heading leading-[1.1]">One Clara, many hats</h1>

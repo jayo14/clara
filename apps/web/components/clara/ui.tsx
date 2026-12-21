@@ -32,6 +32,11 @@ export function LiveDot({ className }: { readonly className?: string }) {
   );
 }
 
+/** The round marks beside a step: filled for now, hollow for later. Drawn, so every font shows the same size. */
+export function Dot({ hollow = false, className }: { readonly hollow?: boolean; readonly className?: string }) {
+  return <span aria-hidden="true" className={cn("inline-block size-2.5 flex-none rounded-full", hollow ? "border-[1.25px] border-current" : "bg-current", className)} />;
+}
+
 export type ChipTone = "sage" | "honey" | "rose" | "linen";
 
 const CHIP: Record<ChipTone, string> = {

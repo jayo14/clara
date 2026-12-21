@@ -93,7 +93,7 @@ export function runGraph(runs: readonly RunView[], opts: { planned: boolean; wai
       row: 1,
       needs: ends,
     },
-    { id: "clara:ask", title: "Your OK to send", hat: "clara", detail: opts.waitingForPerson && settled ? "Waiting for you" : opts.over ? "Nothing left to ask" : "Asks before sending", state: opts.waitingForPerson && settled ? "working" : opts.over ? "done" : pending, column: last, row: 2, needs: ["clara:check"] },
+    { id: "clara:ask", title: "Your OK to send", hat: "clara", detail: opts.waitingForPerson && settled ? "Waiting for you" : opts.over && !opts.planned ? "Nothing left to ask" : "Asks before sending", state: opts.waitingForPerson && settled ? "working" : opts.over && !opts.planned ? "done" : pending, column: last, row: 2, needs: ["clara:check"] },
   );
   const titles = waves.map((wave) => DOES[mostCommon(wave.map((r) => r.hat))] ?? "Work");
   const columns = waves.map((wave, i) => ({
@@ -111,7 +111,7 @@ export const place = (n: Pick<RunNode, "column" | "row">) => ({ x: NODE.left + n
 export interface Link {
   key: string;
   d: string;
-  /** Its source has finished, or is working. */
+  /** Its source has finished, or is working on what the next agent needs. */
   active: boolean;
 }
 
@@ -123,7 +123,7 @@ export function links(nodes: readonly RunNode[]): Link[] {
       const a = place(from);
       const b = place(to);
       const [x1, y1, x2, y2] = [a.x + NODE.width, a.y + NODE.height / 2, b.x, b.y + NODE.height / 2];
-      return [{ key: `${id}-${to.id}`, d: `M${x1} ${y1} C${x1 + 45} ${y1} ${x2 - 45} ${y2} ${x2} ${y2}`, active: from.state === "done" || from.state === "working" }];
+      return [{ key: `${id}-${to.id}`, d: `M${x1} ${y1} C${x1 + 45} ${y1} ${x2 - 45} ${y2} ${x2} ${y2}`, active: from.state === "done" || (from.state === "working" && to.run !== undefined) }];
     }),
   );
 }

@@ -30,7 +30,7 @@ const TOOLS: readonly { id: Tool; label: string; icon: IconName; key: string }[]
 /** At 100% a 1440-pixel screen is this wide, so a whole flow fits on the canvas. */
 const BASE = 236 / 1440;
 /** Where the first frame sits, clear of the frame list. */
-const HOME = { x: 183, y: 80 };
+const HOME = { x: 184, y: 80 };
 
 type Gesture =
   | { kind: "pan"; from: { x: number; y: number }; pan: { x: number; y: number } }
@@ -237,7 +237,7 @@ export function DesignWork() {
                   <div className="size-full rounded-[14px] border-2 border-primary border-dashed bg-[rgba(220,230,216,.55)]" onPointerDown={(e) => e.stopPropagation()} />
                 ) : (
                   <div
-                    className={cn("absolute -inset-px overflow-hidden rounded-[14px] border border-[#D9D2BD] bg-background shadow-[0_6px_20px_rgba(31,58,44,.08)]", on && "outline-2 outline-primary", tool === "select" && "cursor-move")}
+                    className={cn("absolute inset-0 overflow-hidden rounded-[14px] border border-[#D9D2BD] bg-background shadow-[0_6px_20px_rgba(31,58,44,.08)]", on && "outline-2 outline-primary", tool === "select" && "cursor-move")}
                     onPointerDown={(e) => {
                       e.stopPropagation();
                       board.current?.focus({ preventScroll: true });
@@ -260,7 +260,7 @@ export function DesignWork() {
                       [false, false],
                     ].map(([left, top]) => (
                       <span
-                        className={cn("absolute box-content size-2.5 rounded-[3px] border-2 border-primary bg-white", left ? "-left-1.75" : "-right-1.75", top ? "-top-1.75" : "-bottom-1.75", left === top ? "cursor-nwse-resize" : "cursor-nesw-resize")}
+                        className={cn("absolute box-content size-2.5 rounded-[3px] border-2 border-primary bg-white", left ? "-left-1.5" : "-right-1.5", top ? "-top-1.5" : "-bottom-1.5", left === top ? "cursor-nwse-resize" : "cursor-nesw-resize")}
                         key={`${left}${top}`}
                         onPointerDown={(e) => {
                           e.stopPropagation();
@@ -269,7 +269,7 @@ export function DesignWork() {
                         }}
                       />
                     ))}
-                    <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[8px] bg-primary px-2.25 py-0.75 font-semibold text-[11px] text-white">
+                    <span className="absolute -bottom-8 left-0 whitespace-nowrap rounded-[8px] bg-primary px-2.25 py-0.75 font-semibold text-[11px] text-white">
                       {Math.round(f.width)} × {Math.round(f.height)}
                     </span>
                   </>

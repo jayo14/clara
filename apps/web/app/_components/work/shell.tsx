@@ -40,7 +40,7 @@ export function ChatColumn({
 }) {
   const task = useTask();
   return (
-    <section className="flex min-h-0 min-w-0 flex-col border-r max-lg:flex-1 max-lg:border-r-0 max-lg:group-not-data-chat/work:hidden lg:w-[401px] lg:flex-none">
+    <section className="flex min-h-0 min-w-0 flex-col border-r max-lg:flex-1 max-lg:border-r-0 max-lg:group-not-data-chat/work:hidden lg:w-100 lg:flex-none">
       <header className="flex flex-none items-center gap-2.5 px-5.5 py-4">
         <h1 className="min-w-0 flex-1 truncate font-semibold text-[14px]">
           <button className="max-w-full truncate hover:underline hover:underline-offset-3" onClick={() => task.show("task")} title="Back to the whole conversation" type="button">
@@ -79,7 +79,7 @@ export function WorkCard({ header, children }: { readonly header: ReactNode; rea
   return (
     <main className="flex min-h-0 min-w-0 flex-1 p-3 max-lg:group-data-chat/work:hidden lg:px-4 lg:pt-3.5 lg:pb-4">
       <Card className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px]">
-        <div className="flex flex-none flex-wrap items-center gap-2 border-line-soft border-b px-3.5 py-3">{header}</div>
+        <div className="flex min-h-14.75 flex-none flex-wrap items-center gap-2 border-line-soft border-b px-3.5 py-3">{header}</div>
         <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
       </Card>
     </main>

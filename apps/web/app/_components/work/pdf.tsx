@@ -65,7 +65,7 @@ export function PdfWork() {
 }
 
 /** A page's width at 100%, as the design sets it. */
-const PAGE = 532;
+const PAGE = 440;
 const THUMBS = 60;
 
 function Viewer({ id, picker }: { readonly id: string; readonly picker: ReactNode }) {

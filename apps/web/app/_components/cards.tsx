@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { Check } from "@shared/artifacts/present";
 import { HAT_LABELS, HatAvatar, type HatName } from "@/components/clara/hat";
 import { Icon } from "@/components/clara/icons";
-import { Card, Label, LiveDot } from "@/components/clara/ui";
+import { Card, Dot, Label, LiveDot } from "@/components/clara/ui";
 import type { ArtifactView } from "@/lib/artifacts";
 import { describeAsk } from "@/lib/activity";
 import { type RunView, surfaceFor } from "@/lib/work-types";
@@ -103,7 +103,7 @@ export function ChecksCard({ title, checks }: { readonly title: string; readonly
       <Label>{title}</Label>
       {checks.map((c) => (
         <span className={cn("text-[13px]", !c.ok && "text-honey-ink")} key={c.text}>
-          <b className={c.ok ? "text-primary" : "text-honey-dot"}>{c.ok ? "✓" : "●"}</b> {c.text}
+          {c.ok ? <b className="text-primary">✓</b> : <Dot className="mx-px text-honey-dot" />} {c.text}
         </span>
       ))}
     </Card>

@@ -275,7 +275,7 @@ body {
     background: var(--color-linen);
     padding: 2px 6px;
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 12.5px !important;
   }
   .clara-prose [data-streamdown="table"] {
     font-family: var(--font-sans);

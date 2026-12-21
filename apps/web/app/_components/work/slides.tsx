@@ -89,14 +89,14 @@ function SlideFace({ slide, big = false }: { readonly slide: PptxSlide; readonly
   const body = kicker ? others : slide.text;
   return (
     <div className="@container w-full flex-none">
-      <div className={cn("flex aspect-video w-full overflow-hidden bg-card", !big && "rounded-[20px] border shadow-[0_14px_40px_rgba(31,58,44,.1)]")} style={{ fontSize: "calc(100cqw / 558)" }}>
-        <div className="flex min-w-0 flex-[1_1_54%] flex-col justify-center gap-[12em] overflow-hidden p-[34em]">
-          {kicker ? <span className="font-semibold text-primary tracking-[.08em]"><span className="text-[11em]">{kicker}</span></span> : null}
+      <div className={cn("flex aspect-video w-full overflow-hidden bg-card", !big && "box-content rounded-[20px] border shadow-[0_14px_40px_rgba(31,58,44,.1)]")} style={{ fontSize: "calc(100cqw / 558)" }}>
+        <div className="flex min-w-0 flex-[1_1_54%] box-content flex-col justify-center gap-[12em] overflow-hidden p-[34em]">
+          {kicker ? <span className="font-semibold text-[11em] text-primary tracking-[.08em]">{kicker}</span> : null}
           <span className="font-serif text-heading leading-[1.1]"><span className="block text-[32em]">{slide.title ?? `Slide ${slide.index}`}</span></span>
           {body.slice(0, 8).map((t, i) => {
             const small = /^(source|note)s?:/i.test(t);
             return (
-              <span className={cn("block leading-[1.55]", small ? "text-muted-foreground" : "text-ink-mid")} key={`${i}-${t}`}>
+              <span className={cn("block", small ? "text-muted-foreground leading-normal" : "text-ink-mid leading-[1.55]")} key={`${i}-${t}`}>
                 <span className={cn("block", small ? "text-[12em]" : body.length > 4 ? "text-[11.5em]" : "text-[13.5em]")}>{t}</span>
               </span>
             );
@@ -111,20 +111,20 @@ function SlideFace({ slide, big = false }: { readonly slide: PptxSlide; readonly
 function SlideChart({ chart }: { readonly chart: NonNullable<PptxSlide["chart"]> }) {
   const values = chart.values.slice(0, 8);
   const top = Math.max(...values.map(Math.abs), 1);
-  const step = 220 / values.length;
-  const bar = Math.min(34, step * 0.62);
+  const step = 272 / values.length;
+  const bar = Math.min(42, step * 0.62);
   return (
-    <div className="flex min-w-0 flex-[1_1_46%] flex-col justify-center gap-[8em] bg-[#E7EEDF] p-[24em]">
+    <div className="flex min-w-0 flex-[1_1_46%] box-content flex-col justify-center gap-[8em] bg-[#E7EEDF] p-[24em]">
       {chart.title ? <span className="font-semibold text-primary"><span className="text-[12em]">{chart.title}</span></span> : null}
-      <svg aria-label={`${chart.title ?? "Chart"}: ${values.map((v, i) => `${chart.labels[i] ?? i + 1} ${v}`).join(", ")}`} role="img" viewBox="0 0 220 150" width="100%">
+      <svg aria-label={`${chart.title ?? "Chart"}: ${values.map((v, i) => `${chart.labels[i] ?? i + 1} ${v}`).join(", ")}`} role="img" viewBox="0 0 290 200" width="100%">
         {values.map((v, i) => {
-          const h = Math.max(2, (Math.abs(v) / top) * 112);
-          const x = step * i + (step - bar) / 2;
+          const h = Math.max(2, (Math.abs(v) / top) * 140);
+          const x = 3 + step * i + (step - bar) / 2;
           return (
             <g key={`${chart.labels[i]}-${i}`}>
               <title>{`${chart.labels[i] ?? i + 1}: ${v}`}</title>
-              <rect fill={i === values.length - 1 ? "#1F4D36" : "#B9CDBB"} height={h} rx={6} width={bar} x={x} y={130 - h} />
-              <text fill="#4A5A4F" fontSize="10" textAnchor="middle" x={x + bar / 2} y={145}>
+              <rect fill={i === values.length - 1 ? "#1F4D36" : "#B9CDBB"} height={h} rx={11} width={bar} x={x} y={170 - h} />
+              <text fill="#5C5A4D" fontSize="13" textAnchor="middle" x={x + bar / 2} y={188}>
                 {(chart.labels[i] ?? "").slice(0, 10)}
               </text>
             </g>

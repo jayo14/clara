@@ -27,7 +27,7 @@ export default async function AgentPage({ params, searchParams }: { readonly par
   const diff = stats ? stats.thisMonth - stats.lastMonth : 0;
 
   return (
-    <div className="mx-auto flex max-w-250 flex-col gap-7 px-5 pt-8 pb-14 sm:px-10 sm:pt-10">
+    <div className="mx-auto flex max-w-270 flex-col gap-7 px-5 pt-8 pb-14 sm:px-10 sm:pt-10">
       <Link className="self-start text-[13px] text-muted-foreground hover:text-foreground" href="/agents">
         ← All agents
       </Link>

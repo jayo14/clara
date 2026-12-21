@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { HatId } from "@shared/hats";
 import { HAT_LABELS, HatAvatar } from "@/components/clara/hat";
 import { Icon } from "@/components/clara/icons";
-import { Card, Label, PillButton } from "@/components/clara/ui";
+import { Card, Dot, Label, PillButton } from "@/components/clara/ui";
 import { type CallLine, callLines, messagesOfRun, toolParts } from "@/lib/activity";
 import { duration, isOver, links, NODE, type NodeState, place, plannedRuns, type RunNode, runGraph, timeLeft } from "@/lib/run-graph";
 import { signalRun } from "@/lib/use-work";
@@ -121,7 +121,8 @@ export function RunWork() {
             <span className="min-w-0 truncate pl-1 font-serif text-[19px]">{isPlan ? "Plan for this run" : task.title}</span>
             {runs.length > 0 ? (
               <span className={cn("ml-1.5 whitespace-nowrap rounded-full px-3.25 py-1.5 font-semibold text-[12.5px]", isPlan || control.paused ? "bg-honey text-honey-ink" : "bg-sage text-primary")}>
-                ● {isPlan ? "Not started" : live ? (control.paused ? "Paused" : active.length === 1 ? "1 working" : `${active.length} working together`) : `${done} of ${runs.length} finished`}
+                <Dot className="mr-1" />
+                {isPlan ? "Not started" : live ? (control.paused ? "Paused" : active.length === 1 ? "1 working" : `${active.length} working together`) : `${done} of ${runs.length} finished`}
               </span>
             ) : null}
             <div className="ml-auto flex gap-2">
@@ -212,9 +213,11 @@ function controlOf(task: TaskSession, callId: string | undefined): { paused: boo
   return { paused: output?.paused === true, held: Array.isArray(output?.held) ? output.held.filter((h): h is string => typeof h === "string") : [] };
 }
 
+/** The time now, each second while it matters. Zero until the page is live, so the server and browser agree. */
 function useClock(running: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     if (!running) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
@@ -231,7 +234,7 @@ function describe(run: RunView, all: readonly RunView[], calls: readonly CallLin
     case "running":
       return { text: last ? `${last.verb} ${last.target}`.trim() : "Getting started", progress: run.maxToolCalls > 0 ? Math.max(0.04, Math.min(1, calls.length / run.maxToolCalls)) : undefined };
     case "completed":
-      return { text: run.summary ?? "Finished" };
+      return { text: run.summary?.replace(/\.$/, "") ?? "Finished" };
     case "waiting":
       return { text: held ? "On hold" : needs.length > 0 ? `Needs ${needs.map(lower).join(", ")}` : planned ? run.objective : "Ready to start" };
     case "blocked":
@@ -305,7 +308,12 @@ function Mark({ state }: { readonly state: NodeState }) {
   if (state === "done") return <b className="text-[13px] text-primary">✓{word}</b>;
   if (state === "failed") return <b className="text-[13px] text-rose-ink">✕{word}</b>;
   if (state === "working") return <span className="size-2 flex-none rounded-full bg-primary">{word}</span>;
-  return <span className="text-[12px] text-fainter">○{word}</span>;
+  return (
+    <span className="flex flex-none text-fainter">
+      <Dot hollow />
+      {word}
+    </span>
+  );
 }
 
 function Bar({ value, className }: { readonly value: number; readonly className?: string }) {
@@ -333,7 +341,7 @@ function Happening({ runs, calls, now }: { readonly runs: readonly RunView[]; re
             <span className="min-w-0 flex-1 text-[13px] leading-[1.35]">
               <b>{agentName(run.hat)}</b>
               <br />
-              <span className="line-clamp-2 text-muted-foreground">{run.finishedAt ? `${run.status === "completed" ? "Finished" : "Couldn't finish"} ${lower(run.title)}` : describe(run, runs, calls.get(run.assignmentId) ?? [], false, false).text}</span>
+              <span className="line-clamp-2 text-muted-foreground">{run.finishedAt ? `${run.status === "completed" ? "Finished" : "Couldn't finish"}: ${lower(run.title)}` : describe(run, runs, calls.get(run.assignmentId) ?? [], false, false).text}</span>
             </span>
             <span className="whitespace-nowrap text-[#8A7A52] text-[11.5px]">{at === Number.POSITIVE_INFINITY || now - at < 45_000 ? "now" : `${Math.max(1, Math.round((now - at) / 60_000))} min ago`}</span>
           </div>

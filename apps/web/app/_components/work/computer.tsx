@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { PersonAction } from "@shared/computer";
-import { Card, Label } from "@/components/clara/ui";
+import { Card, Dot, Label } from "@/components/clara/ui";
 import { useComputer } from "@/lib/use-work";
 import type { ComputerFrame } from "@/lib/work-types";
 import { cn } from "@/lib/utils";
@@ -92,8 +92,9 @@ export function ComputerWork() {
           <>
             <span className="pl-1 font-serif text-[19px]">Clara's computer</span>
             {computer ? (
-              <span className={cn("ml-1.5 inline-flex items-center gap-1.75 whitespace-nowrap rounded-full px-3.25 py-1.5 font-semibold text-[12.5px]", yours ? "bg-honey text-honey-ink" : open ? "bg-sage text-primary" : "bg-linen text-ink-dim")}>
-                ● {ask ? "Waiting for you" : mine ? "You are driving" : paused ? "Paused" : open ? "Clara is driving" : "Closed"}
+              <span className={cn("ml-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.25 py-1.5 font-semibold text-[12.5px]", yours ? "bg-honey text-honey-ink" : open ? "bg-sage text-primary" : "bg-linen text-ink-dim")}>
+                <Dot />
+                {ask ? "Waiting for you" : mine ? "You are driving" : paused ? "Paused" : open ? "Clara is driving" : "Closed"}
               </span>
             ) : null}
             <div className="ml-auto flex gap-2">
@@ -145,7 +146,7 @@ export function ComputerWork() {
                 ))}
               </div>
               {open && !mine && !paused ? (
-                <span className="whitespace-nowrap rounded-full bg-sage px-2.75 py-1 font-semibold text-[12px] text-primary">● Live</span>
+                <span className="whitespace-nowrap rounded-full bg-sage px-2.75 py-1 font-semibold text-[12px] text-primary"><Dot className="mr-1" />Live</span>
               ) : (
                 <button className="whitespace-nowrap rounded-full bg-linen px-2.75 py-1 font-semibold text-[12px] text-ink-dim disabled:opacity-60" disabled={!replay.ready} onClick={replay.toggle} title={replay.ready ? undefined : "Replays what this window has seen, once there is something to play"} type="button">
                   {replay.frame !== null ? "Stop replay" : "Replay"}
@@ -162,7 +163,7 @@ export function ComputerWork() {
 }
 
 function Address({ url, driving, onAct }: { readonly url: string; readonly driving: boolean; readonly onAct: (action: PersonAction) => void }) {
-  const [text, setText] = useState(url);
+  const [text, setText] = useState(url.replace(/^https:\/\//, ""));
   const secure = url.startsWith("https://");
   return (
     <form

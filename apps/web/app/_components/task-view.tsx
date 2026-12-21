@@ -35,7 +35,7 @@ export function TaskView({ needsKey }: { readonly needsKey: boolean }) {
           </button>
         </header>
         <Conversation className="min-h-0" initial={task.resuming ? false : undefined} resize="instant" scrollRestorationKey={task.id ? `clara:scroll:${task.id}` : undefined}>
-          <ConversationContent className="mx-auto w-full max-w-189 gap-6 px-5 py-8 sm:px-7">
+          <ConversationContent className="mx-auto w-full max-w-175 gap-6 px-5 py-8 sm:px-7">
             <Thread size="wide" />
             {task.notes.map((n, i) => (
               <Bubble key={`${i}-${n}`} size="wide">
@@ -53,11 +53,11 @@ export function TaskView({ needsKey }: { readonly needsKey: boolean }) {
           </ConversationContent>
           <ConversationScrollButton />
         </Conversation>
-        <div className="mx-auto w-full max-w-189 flex-none px-5 pb-5.5 sm:px-7">
+        <div className="mx-auto w-full max-w-175 flex-none px-5 pb-5.5 sm:px-7">
           <Composer disabled={task.resuming} mentions={HAT_MENTIONS} onSend={(m) => task.send(m.text, m.files)} onStop={task.open ? task.stop : undefined} placeholder="Reply to Clara" size="wide" />
         </div>
       </section>
-      <aside className={cn("flex w-full flex-none flex-col gap-3 p-4 xl:w-104 xl:pl-0", !panel && "max-xl:hidden")}>
+      <aside className={cn("flex w-full flex-none flex-col gap-3 p-4 xl:w-100 xl:pl-0", !panel && "max-xl:hidden")}>
         <button className="self-start rounded-full border border-line-pill bg-card px-3 py-1.25 font-semibold text-[12px] xl:hidden" onClick={() => setPanel(false)} type="button">
           Back to the chat
         </button>

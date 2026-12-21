@@ -4,7 +4,7 @@ import type { ArtifactView } from "@/lib/artifacts";
 import type { FileDetail } from "@/lib/work-types";
 import { useTask } from "../session";
 
-const field = "max-w-full rounded-full border border-line-pill bg-card px-3 py-1.5 text-[13px]";
+const field = "max-w-full rounded-full border border-line-pill bg-card px-2.5 py-0.5 text-[12px]";
 
 /** Which file and version is open. Shown only when there is a choice. */
 export function FilePicker({ files, detail }: { readonly files: readonly ArtifactView[]; readonly detail: FileDetail }) {

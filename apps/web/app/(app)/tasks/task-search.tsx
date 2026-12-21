@@ -22,7 +22,7 @@ export function TaskSearch({ initial, filter }: { readonly initial: string; read
     <div className="flex items-center gap-2.5 rounded-full border bg-card px-4.5 py-1.5 text-muted-foreground focus-within:border-primary">
       <input
         aria-label="Search tasks"
-        className="box-content min-h-10 min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none"
+        className="box-content min-h-10 min-w-0 flex-1 bg-transparent px-0.5 py-px text-[15px] text-foreground outline-none"
         onChange={(e) => setText(e.currentTarget.value)}
         placeholder="Search tasks"
         type="search"

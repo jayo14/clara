@@ -193,7 +193,7 @@ function useNow(initial: string): Date {
 
 const Key = ({ className, children }: { readonly className: string; readonly children: string }) => (
   <span className="flex items-center gap-1.5">
-    <span className={cn("size-3 rounded-[4px]", className)} />
+    <span className={cn("box-content size-3 rounded-[4px]", className)} />
     {children}
   </span>
 );
@@ -238,6 +238,7 @@ function Hours({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<{ day: string; minutes: number }>();
+  const ghost = Math.max(20, ((dragging?.minutes ?? 0) / 60) * HOUR - 3);
   const columns = { gridTemplateColumns: `48px repeat(${days.length}, minmax(0, 1fr))` };
   const wide = days.length > 1 && "min-w-170";
 
@@ -349,9 +350,9 @@ function Hours({
                 {over?.day === d && dragging ? (
                   <div
                     className="pointer-events-none absolute inset-x-0.75 flex gap-1.5 overflow-hidden rounded-[12px] border-2 border-primary border-dashed bg-[rgba(220,230,216,.6)] px-2 py-1.5"
-                    style={{ top: (over.minutes / 60) * HOUR, height: Math.max(20, (dragging.minutes / 60) * HOUR - 3) }}
+                    style={{ top: (over.minutes / 60) * HOUR, height: ghost }}
                   >
-                    <BlockText note={`Drop here · ${clock(over.minutes)}`} title={dragging.title} />
+                    <BlockText height={ghost} note={`Drop here · ${clock(over.minutes)}`} title={dragging.title} />
                   </div>
                 ) : null}
                 {d === today && dayKey(clockNow, timeZone) === d ? (
@@ -368,12 +369,16 @@ function Hours({
   );
 }
 
-const BlockText = ({ title, note, done }: { readonly title: string; readonly note: string; readonly done?: boolean }) => (
+/** `height` is the block's own: an hour has room for one line of title, half an hour for nothing else. */
+const BlockText = ({ title, note, height, done }: { readonly title: string; readonly note: string; readonly height: number; readonly done?: boolean }) => (
   <span className="flex min-w-0 flex-col gap-0.25 text-left">
-    <span className={cn("line-clamp-2 font-semibold text-[12px] leading-[1.25]", done && "text-muted-foreground line-through")}>{title}</span>
-    <span className="truncate text-[11px] text-muted-foreground leading-[1.3]">{note}</span>
+    <span className={cn("font-semibold text-[12px] leading-[1.25]", height < ROOMY ? "truncate" : "line-clamp-2", done && "text-muted-foreground line-through")}>{title}</span>
+    {height < TIGHT ? null : <span className="truncate text-[11px] text-muted-foreground leading-[1.3]">{note}</span>}
   </span>
 );
+
+const TIGHT = 40;
+const ROOMY = 58;
 
 /** A to do this long reads as deep work. */
 const DEEP = 120;
@@ -400,10 +405,10 @@ function Block({
 }) {
   const note = entry.kind === "clara" ? (entry.state ?? "") : entry.done ? "Done" : entry.note || duration(entry.minutes);
   return (
-    <div className={cn("absolute flex gap-1.5 overflow-hidden rounded-[12px] px-2 py-1.5", look(entry), entry.movable && "cursor-grab")} style={style} {...dragProps(entry, onDrag)}>
+    <div className={cn("absolute flex gap-1.5 overflow-hidden rounded-[12px] px-2", style.height < TIGHT ? "py-0.5" : "py-1.5", look(entry), entry.movable && "cursor-grab")} style={style} {...dragProps(entry, onDrag)}>
       {entry.kind === "todo" ? <Tick entry={entry} onToggle={onToggle} small /> : entry.kind === "clara" ? <HatAvatar hat={entry.hat ?? "clara"} size={22} /> : null}
       <button className="flex min-w-0 flex-1 cursor-pointer before:absolute before:inset-0" onClick={() => onOpen(entry.id)} type="button">
-        <BlockText done={entry.done} note={note} title={entry.title} />
+        <BlockText done={entry.done} height={style.height} note={note} title={entry.title} />
       </button>
     </div>
   );

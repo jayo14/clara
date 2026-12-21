@@ -30,7 +30,7 @@ export function Bubble({ size, pending = false, children }: { readonly size: Siz
     <div
       className={cn(
         "whitespace-pre-wrap break-words",
-        size === "wide" ? "max-w-[90%] self-start rounded-[20px] bg-linen px-4.5 py-3.5 text-[15px] leading-[1.55]" : "flex-none rounded-[18px] bg-bubble px-3.5 py-3 text-[14px] leading-[1.5]",
+        size === "wide" ? "max-w-[calc(90%+38px)] self-start rounded-[20px] bg-linen px-4.5 py-3.5 text-[15px] leading-[1.55]" : "flex-none rounded-[18px] bg-bubble px-3.5 py-3 text-[14px] leading-[1.5]",
         pending && "opacity-70",
       )}
     >
@@ -195,6 +195,8 @@ function Working({ size }: { readonly size: Size }) {
   const last = task.messages.at(-1);
   const answering = last?.role === "assistant" && last.parts.at(-1)?.type === "text";
   if (task.resuming && task.messages.length === 0) return <p className="text-[13px] text-muted-foreground">Opening the conversation…</p>;
+  // The run view shows what every agent is doing.
+  if (task.view === "run" && task.work.runs.some((r) => r.status === "running")) return null;
   if (!task.busy || answering || task.asks.length > 0) return null;
   return (
     <p aria-live="polite" className={cn("flex-none truncate text-[13px] text-muted-foreground", size === "wide" ? "pl-12" : "pl-9.5")}>

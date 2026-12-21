@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { HAT_LABELS, HatAvatar, type HatName } from "@/components/clara/hat";
-import { Card, LiveDot } from "@/components/clara/ui";
+import { Card, Dot, LiveDot } from "@/components/clara/ui";
 import { callLines, messagesOfRun } from "@/lib/activity";
 import { surfaceFor } from "@/lib/work-types";
 import { cn } from "@/lib/utils";
@@ -60,7 +60,7 @@ function Live() {
       {log.length > 0 || waiting ? (
         <div className="flex-none overflow-hidden break-words rounded-[20px] bg-terminal p-4 font-mono text-[12.5px] text-terminal-ink leading-[1.75]">
           {log.map((l, i) => (
-            <div className={cn(i === 0 && "text-[#7FA58B]")} key={l.key}>
+            <div className={cn(l.text.startsWith("$") && "text-[#7FA58B]")} key={l.key}>
               {l.text}
             </div>
           ))}
@@ -121,7 +121,7 @@ function Plan() {
 export function PlanStep({ label, state, struck = false }: { readonly label: string; readonly state: "done" | "active" | "failed" | "pending"; readonly struck?: boolean }) {
   return (
     <li className={cn("flex gap-2.25 py-1.25 text-[13px]", state === "active" && "font-semibold", state === "pending" && "text-faint", state === "failed" && "text-rose-ink")}>
-      {state === "done" ? <b className="text-primary">✓</b> : state === "active" ? <span className="text-honey-dot">●</span> : state === "failed" ? <b>✕</b> : <span>○</span>}
+      {state === "done" ? <b className="text-primary">✓</b> : state === "active" ? <Dot className="mx-px self-center text-honey-dot" /> : state === "failed" ? <b>✕</b> : <Dot className="mx-px self-center" hollow />}
       <span className={cn("min-w-0", struck && "line-through")}>{label}</span>
       <span className="sr-only">{struck ? "skipped" : { done: "done", active: "in progress", failed: "failed", pending: "to come" }[state]}</span>
     </li>

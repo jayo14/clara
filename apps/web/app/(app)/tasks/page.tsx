@@ -33,7 +33,7 @@ export default async function TasksPage({ searchParams }: { readonly searchParam
   const tasks = (await listTasks(db, user.userId)).filter((t) => t.title.toLowerCase().includes(search));
   const shown = tasks.filter((t) => matchesFilter(t, filter));
   return (
-    <div className="mx-auto flex max-w-250 flex-col gap-5.5 px-5 py-8 sm:px-10 sm:py-12">
+    <div className="mx-auto flex max-w-270 flex-col gap-5.5 px-5 py-8 sm:px-10 sm:py-12">
       <div className="flex flex-wrap items-center gap-4">
         <PageTitle className="flex-[1_1_200px]">Tasks</PageTitle>
         <a className={cn(primaryClass, "px-5 py-2.75")} href="/">

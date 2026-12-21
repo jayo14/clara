@@ -7,7 +7,7 @@ import { allRepoChanges } from "@shared/repo-changes";
 import { relativeTime } from "@shared/zoned";
 import { describeInspection } from "@shared/artifacts/present";
 import { HatAvatar } from "@/components/clara/hat";
-import { Card, outlineClass, PageTitle, primaryClass } from "@/components/clara/ui";
+import { Card, Dot, outlineClass, PageTitle, primaryClass } from "@/components/clara/ui";
 import { pageContext } from "@/lib/page";
 import { surfaceFor } from "@/lib/work-types";
 import { cn } from "@/lib/utils";
@@ -35,7 +35,7 @@ export default async function WorkspacePage({ searchParams }: { readonly searchP
   const [files, changes] = await Promise.all([listArtifacts(db, user.userId, { latestOnly: true }), allRepoChanges(db, user.userId)]);
   const pulls = changes.filter((c) => c.pullUrl);
   const items: Item[] = [
-    ...files.map((f) => ({ id: f.id, name: plain(f.name), detail: `${describeInspection(f.inspection).split(" · ")[0]} · ${relativeTime(f.createdAt, now, timeZone).toLowerCase()}`, badge: f.format, hat: HAT[f.format] ?? "researcher", at: f.createdAt })),
+    ...files.map((f) => ({ id: f.id, name: plain(f.name), detail: `${describeInspection(f.inspection).split(" · ")[0]} · ${relativeTime(f.createdAt, now, timeZone).replace(/^(Yesterday|Just)/, (w) => w.toLowerCase())}`, badge: f.format, hat: HAT[f.format] ?? "researcher", at: f.createdAt })),
     ...pulls.map((c) => ({ id: `${c.sessionId}:${c.repo}`, name: c.commits[0]?.message ?? c.branch, detail: `${c.files.length} ${c.files.length === 1 ? "file" : "files"} · ${c.repo.split("/")[1]}`, badge: "PR", hat: "developer" as const, at: c.updatedAt })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
   const open = items.find((i) => i.id === wanted) ?? items[0];
@@ -82,9 +82,9 @@ export default async function WorkspacePage({ searchParams }: { readonly searchP
         )}
       </section>
       {open && (file || pull) ? (
-        <aside className="flex w-full flex-col gap-4 rounded-[28px] border bg-card p-5.5 lg:w-101.5">
+        <aside className="flex w-full flex-col gap-4 rounded-[28px] border bg-card p-5.5 lg:w-90">
           <Link
-            className={cn("flex aspect-[16/10] flex-col justify-end rounded-[20px] p-5 hover:opacity-90", file ? "bg-hat-researcher" : "bg-hat-developer")}
+            className={cn("flex aspect-[314/211] flex-col justify-end rounded-[20px] p-5 hover:opacity-90", file ? "bg-hat-researcher" : "bg-hat-developer")}
             href={file ? `/s/${encodeURIComponent(file.sessionId)}?view=${surfaceFor(file.format)}&file=${encodeURIComponent(file.id)}` : `/s/${encodeURIComponent(pull?.sessionId ?? "")}?view=code`}
           >
             <span className="line-clamp-3 font-serif text-[26px] text-heading">{open.name}</span>
@@ -94,24 +94,24 @@ export default async function WorkspacePage({ searchParams }: { readonly searchP
             <span className="font-semibold">Checked by Clara</span>
             {(file ? checksFor(file.inspection, file.warnings, file.size) : [{ ok: true, text: `${pull?.commits.length} ${pull?.commits.length === 1 ? "commit" : "commits"} on its own branch, not ${pull?.base}` }, { ok: true, text: "Opened as a pull request with your approval" }]).map((c) => (
               <span className={c.ok ? undefined : "text-honey-ink"} key={c.text}>
-                <b className={c.ok ? "text-primary" : "text-honey-dot"}>{c.ok ? "✓" : "●"}</b> {c.text}
+                {c.ok ? <b className="text-primary">✓</b> : <Dot className="mx-px text-honey-dot" />} {c.text}
               </span>
             ))}
           </div>
           <div className="flex gap-2.5">
             {file ? (
               <>
-                <a className={cn(primaryClass, "min-h-11 flex-1 p-3 text-center")} download={file.name} href={`/api/artifacts/${encodeURIComponent(file.id)}/download`}>
+                <a className={cn(primaryClass, "flex min-h-11 flex-1 items-center justify-center p-3")} download={file.name} href={`/api/artifacts/${encodeURIComponent(file.id)}/download`}>
                   Download
                 </a>
                 <Versions versions={versions.map((v) => ({ id: v.id, version: v.version, when: relativeTime(v.createdAt, now, timeZone) }))} />
               </>
             ) : (
               <>
-                <a className={cn(primaryClass, "min-h-11 flex-1 p-3 text-center")} href={pull?.pullUrl ?? "#"} rel="noreferrer" target="_blank">
+                <a className={cn(primaryClass, "flex min-h-11 flex-1 items-center justify-center p-3")} href={pull?.pullUrl ?? "#"} rel="noreferrer" target="_blank">
                   View on GitHub
                 </a>
-                <Link className={cn(outlineClass, "min-h-11 flex-1 p-3 text-center")} href={`/s/${encodeURIComponent(pull?.sessionId ?? "")}?view=code`}>
+                <Link className={cn(outlineClass, "flex min-h-11 flex-1 items-center justify-center p-3")} href={`/s/${encodeURIComponent(pull?.sessionId ?? "")}?view=code`}>
                   Diff
                 </Link>
               </>

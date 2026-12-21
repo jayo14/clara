@@ -16,6 +16,8 @@ export function SheetWork() {
   const hat = useHat("document-analyst", "document");
   const { files, id, detail, failed } = useSurfaceFile("sheet");
   const edited = Object.entries(detail?.edited ?? {});
+  const inspection = detail?.inspection;
+  const formulas = (sheet: string) => (inspection?.kind === "xlsx" ? inspection.sheets.find((s) => s.name === sheet)?.formulaCells : undefined) ?? {};
   return (
     <>
       <ChatColumn placeholder="Ask Clara to change this sheet" standing={standing(task, { working: "Editing" })}>
@@ -23,7 +25,7 @@ export function SheetWork() {
           after={
             detail ? (
               <>
-                {edited.length > 0 ? <HatsCard label="Cells Clara edited" rows={edited.map(([sheet, refs]) => ({ key: sheet, hat, title: edited.length > 1 ? sheet : agentName(hat), detail: listCells(refs), state: "done" }))} size="narrow" /> : null}
+                {edited.length > 0 ? <HatsCard label="Cells Clara edited" rows={edited.map(([sheet, refs]) => ({ key: sheet, hat, title: edited.length > 1 ? sheet : agentName(hat), detail: `${listCells(refs)}${refs.some((r) => formulas(sheet)[r]) ? ", with the formula in the bar" : ""}`, state: "done" }))} size="narrow" /> : null}
                 <ChecksCard checks={detail.checks} title="Checked" />
               </>
             ) : null
@@ -51,6 +53,8 @@ export function SheetWork() {
 
 const listCells = (refs: readonly string[]) => (refs.length <= 4 ? refs.join(", ").replace(/, ([^,]+)$/, " and $1") : `${refs.slice(0, 3).join(", ")} and ${refs.length - 3} more`);
 
+/** A last row that sums up the ones above it stands out. */
+const TOTAL = /^(grand )?(totals?|average|mean|sum)\b/i;
 const NUMBER = /^[-+(]?[$€£₦]?\s?[\d,]*\.?\d+\s?%?\)?$/;
 
 function Grid({ detail, picker }: { readonly detail: FileDetail; readonly picker: ReactNode }) {
@@ -127,6 +131,7 @@ function Grid({ detail, picker }: { readonly detail: FileDetail; readonly picker
                         className={cn(
                           "max-w-80 cursor-cell truncate border-r border-r-line-soft border-b px-2.5 py-2.25",
                           r === 0 ? "bg-panel-faint font-semibold" : "border-b-line-soft",
+                          r > 0 && r === sheet.rows.length - 1 && TOTAL.test(values[0] ?? "") && "font-semibold",
                           r > 0 && NUMBER.test(value) && "text-right",
                           marks.includes(ref) && "bg-sage",
                           on && "bg-white outline-2 outline-primary -outline-offset-2",

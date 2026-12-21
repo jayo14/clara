@@ -2,6 +2,7 @@
 
 import { checkPassword, passwordHint } from "@shared/password";
 import { type FormEvent, useState } from "react";
+import { Dot } from "@/components/clara/ui";
 import { Field, FormError, SubmitButton } from "@/components/clara/auth";
 import { authClient } from "@/lib/auth-client";
 
@@ -46,7 +47,7 @@ export function ResetForm({ token }: { readonly token: string }) {
 function Rule({ met, children }: { readonly met: boolean; readonly children: string }) {
   return (
     <li className={`flex gap-2.25 text-[13px] ${met ? "text-prose" : "text-muted-foreground"}`}>
-      <b className={met ? "text-primary" : "text-fainter"}>{met ? "✓" : "○"}</b>
+      {met ? <b className="text-primary">✓</b> : <Dot className="mx-px text-fainter" hollow />}
       {children}
       <span className="sr-only">{met ? " (met)" : " (not met)"}</span>
     </li>

@@ -118,7 +118,7 @@ function readScrollPosition(value: string | null):
 export type ConversationContentProps = ComponentProps<typeof StickToBottom.Content>;
 
 export const ConversationContent = ({ className, ...props }: ConversationContentProps) => (
-  <StickToBottom.Content className={cn("flex flex-col gap-8 p-4", className)} {...props} />
+  <StickToBottom.Content className={cn("flex flex-col gap-8 p-4", className)} scrollClassName="[scrollbar-gutter:auto]! [scrollbar-width:thin]" {...props} />
 );
 
 export type ConversationTopFadeProps = ComponentProps<"div">;

@@ -210,7 +210,7 @@ export function ConnectDialog({
                 Opened {isGitHub ? "GitHub" : "Google"} in a new window
               </div>
               <div className={row}>
-                <span className="inline-flex size-5.5 animate-live items-center justify-center rounded-full border-2 border-live motion-reduce:animate-none">
+                <span className="box-content inline-flex size-5.5 animate-live items-center justify-center rounded-full border-2 border-live motion-reduce:animate-none">
                   <span className="size-2 rounded-full bg-live" />
                 </span>
                 Waiting for your approval

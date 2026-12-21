@@ -13,7 +13,7 @@ export default async function ChatsPage() {
   const { user, db, timeZone, now } = await pageContext();
   const [chats, projects] = await Promise.all([listChats(db, user.userId, 200), listProjects(db, user.userId)]);
   return (
-    <div className="mx-auto flex max-w-250 flex-col gap-5.5 px-5 py-8 sm:px-10 sm:py-12">
+    <div className="mx-auto flex max-w-270 flex-col gap-5.5 px-5 py-8 sm:px-10 sm:py-12">
       <div className="flex flex-wrap items-center gap-4">
         <PageTitle className="flex-[1_1_200px]">Chats</PageTitle>
         <a className={cn(primaryClass, "px-5 py-2.75")} href="/">

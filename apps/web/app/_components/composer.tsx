@@ -19,9 +19,9 @@ export interface ComposerHandle {
 }
 
 const SIZES = {
-  home: { box: "flex flex-col gap-3.5 rounded-[28px] px-4.5 pt-4.5 pb-3.5 shadow-[0_8px_30px_rgba(31,77,54,.07)]", text: "min-h-[84px] px-1.5 py-1 text-[17px] leading-[1.5]", send: 42, icon: 20 },
+  home: { box: "flex flex-col gap-3.5 rounded-[28px] px-4.5 pt-4.5 pb-3.5 shadow-[0_8px_30px_rgba(31,77,54,.07)]", text: "min-h-[85px] px-1.5 py-1 text-[17px] leading-[1.5]", send: 42, icon: 20 },
   wide: { box: "flex flex-wrap items-center gap-2.5 rounded-[26px] px-3.5 py-3 shadow-[0_6px_24px_rgba(31,77,54,.07)]", text: "min-h-9 flex-1 py-2.25 pl-2 text-[15px] leading-[18px]", send: 40, icon: 18 },
-  narrow: { box: "flex flex-wrap items-center gap-2.5 rounded-[26px] py-2 pr-2 pl-4.5", text: "min-h-9.5 flex-1 py-2.5 text-[14.5px] leading-[18px]", send: 40, icon: 18 },
+  narrow: { box: "flex flex-wrap items-center gap-2.5 rounded-[26px] py-2 pr-2 pl-5", text: "min-h-9.5 flex-1 py-2.5 text-[14.5px] leading-[18px]", send: 40, icon: 18 },
 } as const;
 
 /** Where the person writes to Clara. Files can be attached, pasted or dropped. */
@@ -167,7 +167,7 @@ function Attachments() {
 export function AttachButton() {
   const { pick } = usePromptInputAttachments();
   return (
-    <button aria-label="Attach" className="box-content flex size-10 items-center justify-center rounded-full border border-line-pill bg-card text-ink-soft hover:border-primary" onClick={pick} type="button">
+    <button aria-label="Attach" className="flex size-10 items-center justify-center rounded-full border border-line-pill bg-card text-ink-soft hover:border-primary" onClick={pick} type="button">
       <Icon name="plus" size={20} />
     </button>
   );

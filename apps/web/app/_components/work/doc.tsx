@@ -107,7 +107,7 @@ function Reader({ detail, picker }: { readonly detail: FileDetail; readonly pick
 
   return (
     <div className="flex min-h-0 flex-1 bg-background">
-      <aside className="hidden w-42.5 flex-none overflow-y-auto pt-7 pr-3 pb-6 pl-5 md:block md:box-content">
+      <aside className="hidden w-42.5 flex-none overflow-y-auto pt-7 pr-3 pb-6 pl-5 md:block">
         <Label className="mb-2.5 block">On this page</Label>
         {doc.sections.length > 0 ? (
           <nav aria-label="On this page" className="border-l-2 pl-3">
@@ -295,7 +295,7 @@ function Block({ block, marked }: { readonly block: DocBlock; readonly marked: b
     <p className={cn("mb-4 whitespace-pre-wrap font-serif text-[16.5px] text-prose leading-[1.65]", block.list && "-mt-2 relative pl-5 before:absolute before:left-1 before:content-['•']", marked && "mb-3.5 rounded-[10px] bg-sage px-2.5 py-0.5")}>
       {(block.text ?? "").split(/(\[\d{1,3}\])/).map((bit, i) =>
         /^\[\d+\]$/.test(bit) ? (
-          <sup className="text-primary" key={`${i}`}>
+          <sup className="static align-super text-[.83em] text-primary leading-[inherit]" key={`${i}`}>
             {bit}
           </sup>
         ) : (

@@ -22,7 +22,7 @@ export default async function CapabilitiesPage() {
   const [google, github] = await Promise.all([googleLink(db, user.userId), githubConnection(db, user.userId)]);
   const report = describeCapabilities({ env: process.env, signedIn: true, googleCovered: google.connectors, githubConnected: github.connected && github.canWrite });
   return (
-    <div className="mx-auto flex max-w-250 flex-col gap-7 px-5 py-8 sm:px-10 sm:py-12">
+    <div className="mx-auto flex max-w-270 flex-col gap-7 px-5 py-8 sm:px-10 sm:py-12">
       <div className="flex flex-col gap-1.5">
         <PageTitle>Capabilities</PageTitle>
         <span className="text-[15px] text-muted-foreground">What Clara can do for you right now. She reads this same list, so she won't claim more.</span>
