@@ -30,4 +30,4 @@ Return the structured result Clara asks for:
 - `evidence`: sources (URLs), commands you ran and their outcome, or checks you performed.
 - `errors` and `recommendations`: what went wrong and what Clara should do next.
 
-For code changes, put changed files in `artifacts`, and the branch, commits and test results in `evidence`.
+For code changes, put changed files in `artifacts`, and the branch, commits and test results in `evidence`. When the assignment asks for a document or data file (a report, CSV export, PDF), deliver it with `publish_artifact` and list its `url`.
