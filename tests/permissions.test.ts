@@ -76,3 +76,17 @@ describe("codebase workspace tools", () => {
     expect(decidePermission("plan_update", { steps: [] })).toBeUndefined();
   });
 });
+
+describe("connector tool approvals", () => {
+  it("lets reads and drafts run and holds anything that leaves the account", async () => {
+    const { decidePermission } = await import("../agent/lib/permissions");
+    expect(decidePermission("gmail__search_threads", {})).toBeUndefined();
+    expect(decidePermission("gmail__create_draft", {})).toBeUndefined();
+    expect(decidePermission("gmail__send_message", {})).toBe("user-approval");
+    expect(decidePermission("calendar__create_event", {})).toBe("user-approval");
+    expect(decidePermission("slack__post_message", {})).toBe("user-approval");
+    expect(decidePermission("notion__something_new", {})).toBe("user-approval");
+    // Not a Clara connector: left to the tool's own policy.
+    expect(decidePermission("eve__search", {})).toBeUndefined();
+  });
+});

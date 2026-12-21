@@ -12,6 +12,7 @@ export interface AuthEnv {
   secret: string;
   baseURL?: string;
   github?: { clientId: string; clientSecret: string };
+  google?: { clientId: string; clientSecret: string };
 }
 
 export function authEnvFromProcess(env: NodeJS.ProcessEnv = process.env): AuthEnv {
@@ -23,8 +24,12 @@ export function authEnvFromProcess(env: NodeJS.ProcessEnv = process.env): AuthEn
     env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
       ? { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET }
       : undefined;
+  const google =
+    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+      : undefined;
   const baseURL = env.BETTER_AUTH_URL ?? (env.VERCEL_URL ? `https://${env.VERCEL_URL}` : undefined);
-  return { secret, baseURL, github };
+  return { secret, baseURL, github, google };
 }
 
 export const GITHUB_SCOPES = ["read:user", "user:email", "repo"] as const;
@@ -37,7 +42,12 @@ export function createAuth(db: Db, env: AuthEnv, extra: Pick<BetterAuthOptions, 
     database: drizzleAdapter(db, { provider: "pg", schema: { user, session, account, verification } }),
     emailAndPassword: { enabled: true, minPasswordLength: 10 },
     // `repo` lets Clara clone, push branches and open pull requests as this person (milestone 5).
-    socialProviders: env.github ? { github: { ...env.github, scope: [...GITHUB_SCOPES] } } : undefined,
+    socialProviders: {
+      ...(env.github ? { github: { ...env.github, scope: [...GITHUB_SCOPES] } } : {}),
+      // Google is only linked from Settings → Connections, one service's scopes at a time
+      // (include_granted_scopes keeps earlier grants). Offline access gives a refresh token.
+      ...(env.google ? { google: { ...env.google, accessType: "offline" as const, prompt: "consent" as const } } : {}),
+    },
     // OAuth tokens are encrypted at rest with BETTER_AUTH_SECRET.
     account: { encryptOAuthTokens: true },
     session: {

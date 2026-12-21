@@ -1,3 +1,4 @@
+import { connectorOfTool, connectorToolTier } from "../../shared/connectors/catalog";
 /**
  * Permission tiers (PRODUCT_SPEC §5). Pure and conservative: when a shell command
  * looks like it reaches outside the sandbox, it needs a person's approval.
@@ -24,6 +25,7 @@ const TOOL_TIERS: Record<string, Tier> = {
   repo_open_pr: "external",
   // Artifacts are stored privately for the user; nothing leaves Clara.
   publish_artifact: "write",
+  capabilities: "read",
 };
 
 /** Tools Clara doesn't know are treated as external until they declare their own approval. */
@@ -98,5 +100,8 @@ export function decidePermission(toolName: string, toolInput: unknown): Permissi
   }
   // Tools Clara declares as external (push, pull requests) always ask the user first.
   if (TOOL_TIERS[toolName] === "external") return "user-approval";
+  // Connector tools: reads and drafts run; sending, posting, creating, changing, sharing and
+  // anything unrecognised wait for the user, whichever agent or code path makes the call.
+  if (connectorOfTool(toolName) && connectorToolTier(toolName) === "external") return "user-approval";
   return undefined;
 }

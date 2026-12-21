@@ -98,6 +98,10 @@ Scope changed 2026-12-21: the web client and bring-your-own-key moved here from 
 
 - Gmail, Drive, Calendar, Notion, Slack connections; deferred tool discovery.
 - More skills; first-party extensions.
+- Done (ADR 0009): Google Workspace MCP servers on the user's linked Google account, Notion and Slack
+  via Vercel Connect, per-user dynamic connections, `capabilities`, approval by tool verb, Settings →
+  Connections, connector and workflow skills. Next: Linear and Microsoft 365, and a live run once a
+  Google OAuth client and Connect connectors exist on a deployment.
 
 ## Milestone 8 — Memory and personalisation
 

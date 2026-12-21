@@ -13,3 +13,4 @@ Supersede rather than edit an accepted ADR.
 | [0006](0006-better-auth-for-web-sign-in.md) | Better Auth for web sign-in, verified in the eve channel | Accepted |
 | [0007](0007-codebase-workspace-with-user-github-token.md) | Codebase workspace on the user's own GitHub account | Accepted |
 | [0008](0008-artifact-engine.md) | Artifacts are inspected by trusted code and stored privately | Accepted |
+| [0009](0009-connectors-and-discovery.md) | Connectors are MCP connections chosen per user, discovered on demand | Accepted |

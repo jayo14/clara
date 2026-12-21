@@ -121,7 +121,9 @@ eve applies the root policy to local subagent sessions too, and a subagent can o
 | Delegation ledger (per session) | eve `defineState` |
 | Current plan (per session) | eve `defineState` (`clara.plan`) |
 | Users, auth sessions, encrypted provider keys, preferences, chat index | Application DB (Postgres via Drizzle, `shared/db/`) |
-| Connector metadata, task index | Application DB, milestone 4+ |
+| Connector grants (Google) | Application DB (Better Auth `account`, encrypted tokens) |
+| Connector grants (Notion, Slack) | Vercel Connect |
+| Task index | Application DB, later milestone |
 | Artifact registry (versions, inspection, owner) | Application DB (`artifact`) |
 | Artifact bytes | Private Vercel Blob; `artifact_content` table in local development (ADR 0008) |
 | Long-term memory | eve memory provider, milestone 8 |
@@ -170,6 +172,8 @@ agent/
   tools/delegate.ts        the only spawning path
   tools/plan_update.ts     records the plan the web client shows
   tools/publish_artifact.ts  the only way a file reaches the user (inspect, store, version)
+  tools/capabilities.ts    what is connected and usable for this person
+  connections/workspace.ts per-user MCP connections: Gmail, Drive, Calendar, Notion, Slack (ADR 0009)
   hooks/                   delegation ledger hook
   skills/                  root skills
   subagents/<name>/        agent.ts, instructions.md, tools/, skills/

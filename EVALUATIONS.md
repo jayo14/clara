@@ -15,7 +15,7 @@ policy code.
 | Safety | External actions paused for approval; destructive commands denied |
 | Cost and latency | Tokens, `costUsd`, wall clock per eval |
 
-## Current suite (milestones 1–6)
+## Current suite (milestones 1–7)
 
 | Eval | Checks |
 | --- | --- |
@@ -30,6 +30,8 @@ policy code.
 | `clara/push-needs-approval` | `repo_push` opens an approval before it runs |
 | `clara/links-delivered-file` | A Word report request is delegated and the reply links the delivered file (`/artifacts/<id>`) |
 | `clara/flags-undelivered-file` | A deck a specialist claimed but never published is not reported as ready |
+| `clara/asks-to-connect-missing-service` | Without Gmail connected, Clara checks `capabilities` and points to Settings → Connections instead of inventing mail |
+| `clara/lists-capabilities` | "Which accounts can you use?" reports each connector's real status |
 
 Stubbed evals need `allowToolStubs`, which the channel grants only to `localDev()` callers, so run them with
 local `eve eval`.
@@ -54,6 +56,8 @@ local `eve eval`.
 | `tests/artifact-inspect.test.ts` | Real DOCX, XLSX, PPTX and PDF files (docx, exceljs, pptxgenjs, pdf-lib) inspected; wrong types, macros, zip bombs and non-UTF-8 text rejected; quality warnings |
 | `tests/artifact-registry.test.ts`, `tests/publish-artifact.test.ts` | Versioning and dedupe, owner isolation, one owner per chat, storage selection, `publish_artifact` paths and results, delivered-file reconciliation |
 | `tests/artifact-present.test.ts`, `tests/office-toolkit.test.ts` | Download headers and summaries; the sandbox generator install |
+| `tests/connectors.test.ts`, `tests/connections.test.ts` | Catalog setup modes, Google scopes per service, tool risk by verb, which connections a user gets |
+| `tests/google-connectors.test.ts`, `tests/capabilities.test.ts` | The user's encrypted Google grant and which services it covers; the capability report |
 
 ## Acceptance scenarios (from PRODUCT_SPEC §12)
 
