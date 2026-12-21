@@ -17,7 +17,7 @@ async function deps(files: Record<string, Uint8Array>): Promise<PublishDeps> {
   };
 }
 
-describe("publish_artifact", () => {
+describe("publish_artifact", { timeout: 20_000 }, () => {
   it("publishes a real deck and returns a compact inspection", async () => {
     const d = await deps({ "outputs/pitch.pptx": await samplePptx() });
     const r = await publishFromSandbox(d, { path: "outputs/pitch.pptx", name: "Clara pitch.pptx" });

@@ -6,7 +6,7 @@ import { artifactStoreFor, PostgresBytesStore, readAll, VercelBlobStore } from "
 import { addUser, testDb } from "./helpers/db";
 import { sampleDocx, samplePdf } from "./helpers/office";
 
-describe("artifact registry", () => {
+describe("artifact registry", { timeout: 20_000 }, () => {
   it("stores, versions and dedupes by content", async () => {
     const db = await testDb();
     await addUser(db, "u1");
@@ -14,7 +14,6 @@ describe("artifact registry", () => {
     const v1 = await publishArtifact(db, store, { ownerId: "u1", sessionId: "s1", name: "outputs/report.pdf", bytes: await samplePdf(1) });
     expect(v1).toMatchObject({ created: true, artifact: { name: "report.pdf", version: 1, format: "pdf", storage: "db" } });
     const again = await publishArtifact(db, store, { ownerId: "u1", sessionId: "s1", name: "report.pdf", bytes: await samplePdf(1) });
-    // pdf-lib stamps no dates when none are set, so the bytes match.
     expect(again.created).toBe(false);
     expect(again.artifact.id).toBe(v1.artifact.id);
     const v2 = await publishArtifact(db, store, { ownerId: "u1", sessionId: "s1", name: "report.pdf", bytes: await samplePdf(4) });

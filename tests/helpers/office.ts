@@ -53,7 +53,8 @@ export async function samplePptx(): Promise<Uint8Array> {
 
 export async function samplePdf(pages = 2): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts } = await import("pdf-lib");
-  const doc = await PDFDocument.create();
+  // No creation or modification dates, so the same input gives the same bytes.
+  const doc = await PDFDocument.create({ updateMetadata: false });
   doc.setTitle("Cited report");
   doc.setAuthor("Clara");
   const font = await doc.embedFont(StandardFonts.Helvetica);
