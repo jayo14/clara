@@ -73,7 +73,7 @@ export default defineWorkflowTool({
     const results = new Map<string, AgentResult>();
     const children = new Map<string, { agent: Child; settled: Promise<AgentResult>; startedAt: number }>();
     let waiting = waves.flat();
-    let state: RunState = { paused: false, stopped: false };
+    let state: RunState = { paused: false, stopped: false, held: [] };
     let spawned = 0;
     const startedAt = await now();
 
@@ -85,7 +85,7 @@ export default defineWorkflowTool({
 
     // An assignment starts as soon as everything it depends on has settled and a slot is free.
     while ((waiting.length > 0 || children.size > 0) && !state.stopped && !ctx.abortSignal.aborted) {
-      const ready = state.paused ? [] : readyToStart(waiting, new Set(results.keys()), children.size);
+      const ready = state.paused ? [] : readyToStart(waiting.filter((a) => !state.held.includes(a.id)), new Set(results.keys()), children.size);
       waiting = waiting.filter((a) => !ready.includes(a));
       for (const assignment of ready) {
         const failedDeps = assignment.dependencies.filter((dep) => results.get(dep)?.status !== "completed");
@@ -107,6 +107,8 @@ export default defineWorkflowTool({
         status: state.paused
           ? `Paused by the user. ${children.size} still finishing, ${waiting.length} waiting.`
           : `${results.size} of ${input.assignments.length} done. Running ${[...children.keys()].join(", ") || "nothing"}.`,
+        paused: state.paused,
+        held: [...state.held],
       };
 
       const event = await Promise.race([...[...children.values()].map((c) => c.settled), nextSignal]);

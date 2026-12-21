@@ -7,11 +7,18 @@ const deps = (over: Partial<RunRouteDeps> = {}): RunRouteDeps => ({ user: async 
 
 describe("run control", () => {
   it("pauses, resumes and stops", () => {
-    const start = { paused: false, stopped: false };
+    const start = { paused: false, stopped: false, held: [] };
     const paused = applySignal(start, { type: "pause" });
     expect(paused.paused).toBe(true);
     expect(applySignal(paused, { type: "resume" })).toEqual(start);
-    expect(applySignal(paused, { type: "stop" })).toEqual({ paused: false, stopped: true });
+    expect(applySignal(paused, { type: "stop" })).toEqual({ paused: false, stopped: true, held: [] });
+  });
+
+  it("holds back one assignment without pausing the rest", () => {
+    const held = applySignal({ paused: false, stopped: false, held: [] }, { type: "hold", assignmentId: "memo" });
+    expect(held).toEqual({ paused: false, stopped: false, held: ["memo"] });
+    expect(applySignal(held, { type: "hold", assignmentId: "memo" }).held).toEqual(["memo"]);
+    expect(applySignal(held, { type: "release", assignmentId: "memo" }).held).toEqual([]);
   });
 
   it("reaches only the owner's own running batch", async () => {
