@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DELEGATION_LIMITS, type AssignmentInput } from "../agent/lib/contracts";
 import {
   blockedByDependency,
-  chunk,
+  readyToStart,
   normalizeResult,
   planWaves,
   remainingSessionBudget,
@@ -108,8 +108,11 @@ describe("helpers", () => {
     expect(planWaves([{ id: "x", dependencies: ["x"] }])).toBeNull();
   });
 
-  it("chunk respects size", () => {
-    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+  it("starts work when its dependencies settle and a slot is free", () => {
+    const items = ["a", "b", "c", "d"].map((id) => ({ id, dependencies: id === "d" ? ["a"] : [] }));
+    expect(readyToStart(items, new Set(), 0, 2).map((a) => a.id)).toEqual(["a", "b"]);
+    expect(readyToStart(items.slice(2), new Set(["a"]), 1, 3).map((a) => a.id)).toEqual(["c", "d"]);
+    expect(readyToStart(items, new Set(["a"]), 3, 3)).toEqual([]);
   });
 
   it("remainingSessionBudget never goes negative", () => {

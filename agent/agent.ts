@@ -5,6 +5,7 @@ import { claraModel } from "./lib/models";
 import { delegationLedger, requestedAssignments } from "./lib/ledger";
 import { applyAutonomy, autonomyFor } from "./lib/autonomy";
 import { connectorUserId } from "./lib/connections";
+import { asksBeforeComment } from "./lib/github-settings";
 import { decidePermission } from "./lib/permissions";
 import { WEB_AUTHENTICATOR } from "./lib/web-auth";
 
@@ -45,11 +46,15 @@ export default defineAgent({
           reason: `Delegation budget for this session is spent (${spawned}/${DELEGATION_LIMITS.maxDelegationsPerSession} agents used). Finish the work yourself or tell the user what remains.`,
         };
       }
-      return undefined;
+      // A big batch shows its plan first; the web client's "Start the run" is this approval.
+      return requested >= DELEGATION_LIMITS.askToStartAt ? "user-approval" : undefined;
     }
+    const userId = connectorUserId(session.auth.current, WEB_AUTHENTICATOR);
+    // The one external action a person can let through, for GitHub, in Connections (ADR 0012).
+    if (toolName === "repo_comment" && !(await asksBeforeComment(userId)) && (await autonomyFor(userId)) === "autonomous") return undefined;
     // The user's autonomy setting can only add approvals on top of the defaults (ADR 0010).
     const base = decidePermission(toolName, toolInput);
     if (base !== undefined) return base;
-    return applyAutonomy(base, toolName, await autonomyFor(connectorUserId(session.auth.current, WEB_AUTHENTICATOR)), toolInput);
+    return applyAutonomy(base, toolName, await autonomyFor(userId), toolInput);
   },
 });

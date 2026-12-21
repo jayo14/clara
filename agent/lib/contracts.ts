@@ -23,6 +23,7 @@ export const SPECIALISTS = {
       "repo_push",
       "repo_open_pr",
       "repo_checks",
+      "repo_comment",
       "publish_artifact",
     ],
   },
@@ -35,6 +36,11 @@ export const SPECIALISTS = {
     description:
       "Documents and data: reports, spreadsheets, presentations, data cleaning, analysis and charts as real files.",
     tools: ["bash", "read_file", "write_file", "edit_file", "glob", "grep", "publish_artifact"],
+  },
+  operator: {
+    description:
+      "Uses a real web browser the user can watch: pages that need clicking, scrolling or forms, which a plain fetch can't read. Signing in, paying and final submits are the user's. Use the researcher for ordinary reading and search.",
+    tools: ["computer"],
   },
   specialist: {
     description:
@@ -51,6 +57,8 @@ export const DELEGATION_LIMITS = {
   maxAssignmentsPerCall: 6,
   maxParallel: 3,
   maxDelegationsPerSession: 20,
+  /** A batch this large shows its plan and starts when the user says so. */
+  askToStartAt: 4,
   defaultMaxDurationMs: 10 * 60_000,
   minDurationMs: 30_000,
   maxDurationMs: 30 * 60_000,
@@ -63,6 +71,12 @@ export const AssignmentInputSchema = z.object({
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "lowercase letters, digits and dashes, max 40 chars")
     .describe("Short ID, unique in this batch, used by dependsOn (e.g. 'competitors')."),
+  title: z
+    .string()
+    .min(3)
+    .max(40)
+    .optional()
+    .describe("Two to four words naming the job for the user's run view, e.g. 'Competitor scan'."),
   target: z.enum(SPECIALIST_NAMES).describe("Which agent does the work."),
   role: z
     .string()
@@ -106,6 +120,7 @@ export interface AgentAssignment {
   taskId: string;
   parentTaskId: string;
   id: string;
+  title: string;
   target: SpecialistName;
   role: string | undefined;
   objective: string;
@@ -138,6 +153,8 @@ export interface AgentResult extends ChildResult {
   durationMs: number;
   /** False when the assignment never started an agent (blocked by a failed dependency). */
   started: boolean;
+  /** True when the person stopped the run from the web client before this finished. */
+  stoppedByUser?: boolean;
   /** Present on anything but a completed result: what kind of failure and whether a retry can help. */
   failure?: import("./failures").FailureInfo;
 }

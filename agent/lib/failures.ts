@@ -12,6 +12,7 @@ export type FailureKind =
   | "model_access" // the provider rejected the user's key, or none is saved
   | "transient" // rate limits, overload, network errors
   | "needs_input" // the agent reported it is blocked on something only the user can provide
+  | "stopped" // the user stopped the run
   | "task"; // the work itself failed
 
 export interface FailureInfo {
@@ -31,6 +32,9 @@ export function classifyFailure(result: AgentResult): FailureInfo | null {
   if (result.status === "completed") return null;
   const text = [result.summary, ...result.errors].join(" ");
 
+  if (result.stoppedByUser) {
+    return { kind: "stopped", retryable: false, advice: "The user stopped this run. Ask what they want before doing the work again." };
+  }
   if (!result.started) {
     return { kind: "dependency", retryable: false, advice: "Fix or replace the failed dependency first, then run this assignment." };
   }

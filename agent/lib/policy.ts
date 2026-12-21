@@ -27,6 +27,12 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/** "competitor-scan" reads as "Competitor scan" when Clara gave no title. */
+export function titleFromId(id: string): string {
+  const words = id.replace(/-+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function resolveAssignment(
   input: AssignmentInput,
   parentTaskId: string,
@@ -37,6 +43,7 @@ export function resolveAssignment(
     taskId: `${parentTaskId}:${input.id}`,
     parentTaskId,
     id: input.id,
+    title: input.title?.trim() || titleFromId(input.id),
     target: input.target,
     role: input.role?.trim() || undefined,
     objective: input.objective.trim(),
@@ -46,7 +53,8 @@ export function resolveAssignment(
     constraints: input.constraints ?? [],
     budget: {
       maxDurationMs: clamp(
-        input.budget?.maxDurationMs ?? limits.defaultMaxDurationMs,
+        // The operator may wait for the user to sign in or take over, so it gets the longest default.
+        input.budget?.maxDurationMs ?? (input.target === "operator" ? limits.maxDurationMs : limits.defaultMaxDurationMs),
         limits.minDurationMs,
         limits.maxDurationMs,
       ),
@@ -133,11 +141,17 @@ export function planWaves<T extends { id: string; dependencies: string[] }>(item
   return waves;
 }
 
-/** Splits a wave into chunks no larger than the parallelism cap. */
-export function chunk<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
-  return out;
+/**
+ * Which waiting assignments may start now, in input order: every dependency has settled (whatever
+ * its outcome; a failed one blocks its dependents when they come up) and a slot is free.
+ */
+export function readyToStart<T extends { id: string; dependencies: string[] }>(
+  waiting: readonly T[],
+  settled: ReadonlySet<string>,
+  running: number,
+  maxParallel: number = DELEGATION_LIMITS.maxParallel,
+): T[] {
+  return waiting.filter((a) => a.dependencies.every((dep) => settled.has(dep))).slice(0, Math.max(0, maxParallel - running));
 }
 
 /** The message a child receives. It never sees Clara's conversation, only this. */
@@ -193,6 +207,26 @@ export function blockedByDependency(assignment: AgentAssignment, failedDeps: str
     timedOut: false,
     durationMs: 0,
     started: false,
+  };
+}
+
+/** What Clara gets for work the person stopped. */
+export function stoppedByUser(assignment: AgentAssignment, started: boolean, durationMs: number): AgentResult {
+  return {
+    taskId: assignment.taskId,
+    id: assignment.id,
+    target: assignment.target,
+    status: "failed",
+    summary: started ? "The user stopped the run before this finished." : "Not started: the user stopped the run.",
+    findings: [],
+    artifacts: [],
+    evidence: [],
+    errors: ["stopped by the user"],
+    recommendations: ["Don't restart this unless the user asks."],
+    timedOut: false,
+    durationMs,
+    started,
+    stoppedByUser: true,
   };
 }
 
