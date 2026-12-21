@@ -10,6 +10,7 @@ import type {
   EveToolPart,
 } from "eve/react";
 import { signInEnding } from "eve/events";
+import { PlanCard, planFrom } from "./plan-card";
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import {
   BotIcon,
@@ -98,7 +99,7 @@ function blocksOf(parts: readonly EveMessagePart[], asks: Asks): (EveMessagePart
     if (part.type === "tool" && part.kind === "control") continue;
     const isStep =
       part.type === "reasoning" ||
-      (part.type === "tool" && asks.questionsFor(part.callId).length === 0);
+      (part.type === "tool" && part.name !== "plan_update" && asks.questionsFor(part.callId).length === 0);
     const last = blocks.at(-1);
     if (!isStep) blocks.push(part);
     else if (Array.isArray(last)) last.push(part as Step);
@@ -119,7 +120,15 @@ function AgentMessagePart({ asks, part }: { readonly asks: Asks; readonly part: 
       return <AttachmentPart part={part} />;
     case "interaction":
       return <InteractionPrompt asks={asks} part={part} />;
-    case "tool":
+    case "tool": {
+      if (part.name === "plan_update") {
+        const plan = planFrom(part.output, part.input);
+        const rejected =
+          part.output && typeof part.output === "object" && "error" in part.output
+            ? String((part.output as { error: unknown }).error)
+            : part.error?.message;
+        return plan ? <PlanCard error={rejected} plan={plan} /> : null;
+      }
       return (
         <div className="space-y-4">
           {asks.questionsFor(part.callId).map((question) => {
@@ -140,6 +149,7 @@ function AgentMessagePart({ asks, part }: { readonly asks: Asks; readonly part: 
           })}
         </div>
       );
+    }
     default:
       return null;
   }
