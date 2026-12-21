@@ -25,6 +25,7 @@ const TOOL_TIERS: Record<string, Tier> = {
   repo_open_pr: "external",
   // Artifacts are stored privately for the user; nothing leaves Clara.
   publish_artifact: "write",
+  capabilities: "read",
 };
 
 /** Tools Clara doesn't know are treated as external until they declare their own approval. */
