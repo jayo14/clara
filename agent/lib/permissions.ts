@@ -1,0 +1,91 @@
+/**
+ * Permission tiers (PRODUCT_SPEC §5). Pure and conservative: when a shell command
+ * looks like it reaches outside the sandbox, it needs a person's approval.
+ */
+
+export type Tier = "read" | "write" | "execute" | "external";
+
+const TOOL_TIERS: Record<string, Tier> = {
+  read_file: "read",
+  glob: "read",
+  grep: "read",
+  web_search: "read",
+  web_fetch: "read",
+  write_file: "write",
+  edit_file: "write",
+  bash: "execute",
+  delegate: "execute",
+};
+
+/** Tools Clara doesn't know are treated as external until they declare their own approval. */
+export function toolTier(toolName: string): Tier {
+  return TOOL_TIERS[toolName] ?? "external";
+}
+
+export type CommandClass = "local" | "external" | "destructive";
+
+const DESTRUCTIVE: RegExp[] = [
+  /\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r|--recursive\s+--force|--force\s+--recursive)[a-z]*\s+(\/|~|\$HOME|\/\*)(\s|$)/i,
+  /\bmkfs(\.\w+)?\b/,
+  /\bdd\b[^|;&]*\bof=\/dev\//,
+  /:\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:/,
+  /\bgit\s+push\b[^|;&]*(--force\b|-f\b|--force-with-lease\b)[^|;&]*\b(main|master)\b/,
+  /\bgit\s+push\b[^|;&]*\b(main|master)\b[^|;&]*(--force\b|-f\b)/,
+  /\b(shutdown|reboot|halt|poweroff)\b/,
+  /\bchmod\s+-R\s+777\s+\/(\s|$)/,
+];
+
+const EXTERNAL: RegExp[] = [
+  /\bgit\s+push\b/,
+  /\bgh\s+(pr|issue|release|repo|gist|secret|workflow)\s+(create|merge|close|delete|edit|comment|review|run|set|fork)\b/,
+  /\bgh\s+api\b[^|;&]*(-X|--method)\s*(POST|PUT|PATCH|DELETE)\b/i,
+  /\b(npm|pnpm|yarn|bun)\s+(publish|npm\s+publish)\b/,
+  /\b(curl|wget|http)\b[^|;&]*(\s-X\s*(POST|PUT|PATCH|DELETE)|\s--request\s+(POST|PUT|PATCH|DELETE)|\s(-d|--data[\w-]*|-F|--form|--upload-file|-T)\s)/i,
+  /\b(vercel|eve)\s+deploy\b/,
+  /\bvercel\b[^|;&]*--prod\b/,
+  /\b(ssh|scp|sftp)\s/,
+  /\brsync\b[^|;&]*\s\S+@?\S*:\S*/,
+  /\b(sendmail|mail|mutt)\s/,
+  /\b(docker|podman)\s+push\b/,
+  /\b(terraform|tofu)\s+(apply|destroy)\b/,
+  /\bkubectl\s+(apply|delete|scale|rollout)\b/,
+  /\baws\s+\S+\s+(delete|put|create|terminate|rm)\b/,
+];
+
+export function classifyCommand(command: string): CommandClass {
+  if (DESTRUCTIVE.some((re) => re.test(command))) return "destructive";
+  if (EXTERNAL.some((re) => re.test(command))) return "external";
+  return "local";
+}
+
+export type PermissionDecision =
+  | { type: "denied"; reason: string }
+  | "user-approval"
+  | undefined;
+
+function commandOf(input: unknown): string | undefined {
+  if (input && typeof input === "object" && "command" in input) {
+    const command = (input as { command: unknown }).command;
+    return typeof command === "string" ? command : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * The root approval policy's rule set. `undefined` leaves the decision to the tool.
+ * eve keeps the stricter of this and each tool's own policy, and applies it to
+ * local subagent sessions too.
+ */
+export function decidePermission(toolName: string, toolInput: unknown): PermissionDecision {
+  if (toolName === "bash") {
+    const command = commandOf(toolInput);
+    if (command === undefined) return undefined; // input still streaming or malformed; eve validates it
+    const kind = classifyCommand(command);
+    if (kind === "destructive") {
+      return { type: "denied", reason: "Clara never runs destructive system commands. Find a safer approach." };
+    }
+    if (kind === "external") return "user-approval";
+    return undefined;
+  }
+  return undefined;
+}
