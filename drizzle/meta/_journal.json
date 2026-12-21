@@ -43,6 +43,13 @@
       "when": 1797890728804,
       "tag": "0005_web_client",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797891023037,
+      "tag": "0006_work_surfaces",
+      "breakpoints": true
     }
   ]
 }

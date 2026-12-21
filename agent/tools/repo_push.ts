@@ -1,6 +1,7 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { RepoInput, repoDeps } from "../lib/repo-tools";
+import { recordRepoOutcome } from "../lib/repo-snapshot";
 import { pushBranch } from "../lib/repo-workspace";
 
 export default defineTool({
@@ -10,6 +11,8 @@ export default defineTool({
   async execute(input, ctx) {
     const deps = await repoDeps(ctx, input.repo);
     if (!deps.ok) return deps;
-    return pushBranch(deps, input);
+    const result = await pushBranch(deps, input);
+    if (result.ok) await recordRepoOutcome(ctx, result.repo, { pushedHead: result.commit });
+    return result;
   },
 });

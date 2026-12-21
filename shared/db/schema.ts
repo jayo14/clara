@@ -437,5 +437,66 @@ export const computerSession = pgTable(
   (t) => [index("computer_owner_idx").on(t.ownerId)],
 );
 
+/** The branch a task is working on, as it stood after the last commit. One row per repository. */
+export const repoChange = pgTable(
+  "repo_change",
+  {
+    sessionId: text("session_id").notNull(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** owner/name */
+    repo: text("repo").notNull(),
+    branch: text("branch").notNull(),
+    base: text("base").notNull(),
+    head: text("head").notNull(),
+    pushedHead: text("pushed_head"),
+    pullUrl: text("pull_url"),
+    files: jsonb("files").$type<ChangedFile[]>().notNull().default([]),
+    commits: jsonb("commits").$type<{ sha: string; message: string }[]>().notNull().default([]),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.sessionId, t.repo] })],
+);
 
-export const schema = { user, session, account, verification, providerKey, userSettings, chat, artifact, artifactContent, project, memoryItem, bridgePairing, bridgeDevice, bridgeNonce, bridgeOperation, agentRun, hatSetting, scheduleItem, connectionSetting, connectorRequest, computerSession };
+export type ChangedFile = { path: string; additions: number; deletions: number; /** Unified diff hunks, or null when binary or too large. */ patch: string | null };
+
+export type DesignItemData =
+  | { kind: "frame"; name: string; x: number; y: number; width: number; height: number; html: string }
+  | { kind: "note"; x: number; y: number; text: string }
+  | { kind: "comment"; frameId: string | null; x: number; y: number; text: string; author: "user" | "clara"; replyTo: string | null };
+
+/** What is on a task's design canvas: frames Clara draws, notes and comments. */
+export const designItem = pgTable(
+  "design_item",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    data: jsonb("data").$type<DesignItemData>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("design_item_session_idx").on(t.ownerId, t.sessionId, t.createdAt)],
+);
+
+/** A link the person made so others can view one file or canvas. The link's token is never stored. */
+export const shareLink = pgTable(
+  "share_link",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"artifact" | "design">().notNull(),
+    /** An artifact id, or the session whose canvas is shared. */
+    targetId: text("target_id").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("share_link_owner_idx").on(t.ownerId, t.targetId)],
+);
+
+export const schema = { user, session, account, verification, providerKey, userSettings, chat, artifact, artifactContent, project, memoryItem, bridgePairing, bridgeDevice, bridgeNonce, bridgeOperation, agentRun, hatSetting, scheduleItem, connectionSetting, connectorRequest, computerSession, repoChange, designItem, shareLink };
