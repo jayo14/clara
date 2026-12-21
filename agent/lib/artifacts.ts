@@ -120,7 +120,7 @@ export async function sandboxPublishDeps(ctx: ToolContext): Promise<PublishDeps>
     import("../../shared/artifacts/store"),
   ]);
   const db = await getDb();
-  const store = artifactStoreFor(db, process.env);
+  const store = artifactStoreFor(db, { BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN, VERCEL: process.env.VERCEL });
   const ownerId = artifactOwner(ctx);
   const sessionId = rootSessionId(ctx);
   return {
