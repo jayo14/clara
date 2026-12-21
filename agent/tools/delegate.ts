@@ -1,5 +1,6 @@
 import { defineWorkflowTool, type WorkflowToolContext } from "eve/tools";
 import { sleep } from "eve/workflow";
+import { withFailure } from "../lib/failures";
 import {
   ChildResultSchema,
   DELEGATION_LIMITS,
@@ -70,7 +71,7 @@ export default defineWorkflowTool({
             return runAssignment(assignment, renderBrief(assignment, deps), ctx);
           }),
         );
-        for (const result of settled) results.set(result.id, result);
+        for (const result of settled) results.set(result.id, withFailure(result));
       }
     }
 

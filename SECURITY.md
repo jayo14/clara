@@ -8,12 +8,13 @@ still open.
 
 | Area | Requirement | Status |
 | --- | --- | --- |
-| Authentication | Verified user identity on every channel | **Open.** `agent/channels/eve.ts` uses `vercelOidc()` + `localDev()` + `placeholderAuth()`; the placeholder rejects browser traffic in production. Replace with Auth.js/Clerk in milestone 4 before any public deploy. |
-| Session ownership | A user can only read/continue their own sessions | **Open.** eve route auth does not enforce ownership by itself (see eve `guides/auth-and-route-protection.md`). Milestone 4. |
-| Delegation | No uncontrolled spawning: depth 1, per-call and per-session caps, wall-clock and token ceilings | **Enforced** in `agent/tools/delegate.ts`, `agent/lib/policy.ts`, the root approval policy and each specialist's `limits`. |
+| Authentication | Verified user identity on every channel | **Enforced** for the web app (ADR 0006). Better Auth sessions; the eve channel verifies the session cookie first (`agent/lib/web-auth.ts`), then `vercelOidc()` for Vercel callers, then `localDev()` (development only). Unauthenticated production requests get `401`. |
+| Session ownership | A user can only read/continue their own sessions | **Enforced** by eve session membership: every `/eve/v1/session/:id` route serves only the principal that created the session (`404`/`409` otherwise). The chat list only shows rows the signed-in user owns. |
+| Delegation | No uncontrolled spawning: depth 1, per-call and per-session caps, per-assignment retry bound, wall-clock and token ceilings | **Enforced** in `agent/tools/delegate.ts`, `agent/lib/policy.ts`, `agent/lib/failures.ts`, the root approval policy and each specialist's `limits`. |
 | External actions | Sending, publishing, pushing, purchasing, deleting need approval | **Enforced** for shell commands by the root approval policy (`agent/lib/permissions.ts`). Connection tools will add `approval` per tool in milestone 5/7. |
 | Destructive commands | Never run (`rm -rf /`, `mkfs`, fork bombs, `git push --force` to default branches) | **Enforced** as `denied` in the root approval policy. |
 | Sandbox | Isolated execution, explicit egress | **Partial.** Each session has an eve sandbox. Egress is not yet restricted; milestone 5 sets a Vercel Sandbox allow-list (package registries, GitHub). Local just-bash has no isolation and is dev-only. |
+| Model provider keys (BYOK) | Per-user, encrypted at rest, never shown to the model, the browser or logs | **Enforced** (ADR 0005). AES-256-GCM with a versioned key ring (`CLARA_KEY_ENCRYPTION_KEY`) and user+provider bound as associated data; only the last 4 characters are stored in clear. Keys are verified with the provider before saving, decrypted only in the model's `getToken`, and cached in process for 60 s. Server actions re-check the signed-in user and return metadata only. |
 | Connectors | Credentials scoped per user, never shown to the model | Milestone 5. Use eve connections / Vercel Connect so trusted runtime code resolves tokens by user identity. |
 | Memory | Strict per-user isolation | Milestone 8. Provider must scope by authenticated principal. |
 | Artifacts | Private storage, access-checked downloads | Milestone 6. |
@@ -33,4 +34,6 @@ operations.
 - Do not loosen the root approval policy to make a test pass.
 - New tools that change anything outside the sandbox must declare `approval`.
 - Never pass secrets in delegation briefs; specialists receive only the assignment message.
+- Never log, return or memoize a decrypted provider key. Only `KeyStore.reveal` decrypts, and only `agent/lib/models.ts` calls it.
+- Eval tool stubs are granted only to `localDev()` callers, which eve rejects in production.
 - Report vulnerabilities privately to the repository owner, not in public issues.

@@ -17,7 +17,7 @@ execution environments. Real deliverables.**
 | [EVALUATIONS.md](EVALUATIONS.md) | Evals, unit tests and acceptance scenarios |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
 
-## What works today (milestone 1)
+## What works today (milestones 1 and 2)
 
 - **Clara (root agent):** identity and operating instructions, planning and verification skills,
   built-in sandbox tools (bash, files, web search/fetch).
@@ -32,6 +32,14 @@ execution environments. Real deliverables.**
   ssh) pause for approval; destructive commands are denied. Enforced in code for Clara and every
   specialist.
 
+- **Web client:** a Next.js app (`apps/web`) with sign-up and sign-in (email and password, GitHub
+  optional), a chat list, Clara's plan shown as a live checklist, and approvals answered in the browser.
+- **Bring your own key:** Settings → API keys takes a Vercel AI Gateway, Anthropic or OpenAI key,
+  verifies it, encrypts it (AES-256-GCM) and runs Clara and every specialist on it. Keys never reach
+  the model, the browser or logs.
+- **Recovery:** every failed specialist result says what kind of failure it was and whether a retry can
+  help; each assignment may run at most twice per session.
+
 Verified locally with eve 1.21 using scripted mock models: a 4-assignment batch ran two waves, passed
 the researcher's result to the document-analyst, normalised a specialist that returned invalid output
 into a `failed` result, and blocked the developer task that depended on it; `git push` paused with an
@@ -39,26 +47,30 @@ approval prompt while `echo` ran directly.
 
 ## Getting started
 
-Requires Node.js 24+.
+Requires Node.js 24+ and Postgres (for example Neon from the Vercel Marketplace).
 
 ```bash
 npm install
-eve link            # link a Vercel project and pull AI Gateway credentials (or set AI_GATEWAY_API_KEY)
-npm run dev         # eve dev: terminal REPL with Clara
+cp .env.example .env.local   # fill in DATABASE_URL, BETTER_AUTH_SECRET, CLARA_KEY_ENCRYPTION_KEY
+npm run db:migrate
+npm run dev:all              # web app and agent together (Vercel CLI); or dev:web + dev:eve
 ```
+
+Open the app, create an account, add a key under API keys, and give Clara an objective. `npm run dev`
+alone opens the eve terminal REPL, which runs on the project's AI Gateway credential (`eve link`).
 
 Checks:
 
 ```bash
 npm run typecheck
-npm test            # unit tests for delegation policy, permissions, registry
+npm test            # unit tests (policy, permissions, crypto, keys, auth, plan, failures)
 npm run build       # eve build
+npm run build:web   # Next.js build
 npm run eval        # agent evals (needs model credentials)
 ```
 
-Deploy with `eve deploy`. Before any public deployment, replace `placeholderAuth()` in
-`agent/channels/eve.ts` with a real identity provider and add session ownership checks (see
-SECURITY.md).
+Deploy with `eve deploy`, after setting the variables from `.env.example` in the Vercel project and
+running `npm run db:migrate` against the production database.
 
 ## Layout
 
@@ -66,11 +78,15 @@ SECURITY.md).
 agent/
   agent.ts               root config: model, limits, approval policy
   instructions/          Clara's operating instructions
-  lib/                   contracts, policy, permissions, ledger
+  lib/                   contracts, policy, permissions, ledger, failures, plan, models, web auth
   tools/delegate.ts      the only way to spawn agents
+  tools/plan_update.ts   the plan the web client shows
   hooks/                 delegation ledger
   skills/                objective-planning, deliverable-verification
   subagents/             developer, researcher, document-analyst, specialist
+apps/web/                Next.js web client
+shared/                  auth, crypto, database, key store, providers, model profiles
+drizzle/                 SQL migrations
 evals/                   eve evals
 tests/                   vitest unit tests
 docs/decisions/          ADRs

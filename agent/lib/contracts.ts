@@ -123,4 +123,8 @@ export interface AgentResult extends ChildResult {
   target: SpecialistName;
   timedOut: boolean;
   durationMs: number;
+  /** False when the assignment never started an agent (blocked by a failed dependency). */
+  started: boolean;
+  /** Present on anything but a completed result: what kind of failure and whether a retry can help. */
+  failure?: import("./failures").FailureInfo;
 }

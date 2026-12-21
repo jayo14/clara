@@ -9,3 +9,5 @@ Supersede rather than edit an accepted ADR.
 | [0002](0002-single-delegate-tool.md) | All spawning goes through one `delegate` workflow tool | Accepted |
 | [0003](0003-dynamic-agents-as-role-parameterised-subagent.md) | Dynamic agents are one role-parameterised subagent | Accepted |
 | [0004](0004-permissions-in-agent-approval-policy.md) | Permission tiers live in the root approval policy | Accepted |
+| [0005](0005-byok-through-eve-model-auth.md) | Bring-your-own-key runs through eve's model auth | Accepted |
+| [0006](0006-better-auth-for-web-sign-in.md) | Better Auth for web sign-in, verified in the eve channel | Accepted |

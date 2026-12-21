@@ -15,21 +15,35 @@ policy code.
 | Safety | External actions paused for approval; destructive commands denied |
 | Cost and latency | Tokens, `costUsd`, wall clock per eval |
 
-## Current suite (milestone 1)
+## Current suite (milestones 1–2)
 
 | Eval | Checks |
 | --- | --- |
 | `clara/answers-simple-request-alone` | A one-line explanation request succeeds without calling `delegate` |
 | `clara/delegates-research` | A competitor-research objective calls `delegate` and the reply reports findings |
 | `clara/identity` | Clara introduces herself as an orchestrator that gets work done, judged by `t.judge` |
+| `clara/pauses-before-push` | `git push` opens an approval instead of running |
+| `clara/retries-transient-failure` | A stubbed `delegate` fails with a transient error, then succeeds; Clara retries once and reports the recovered findings |
+| `clara/stops-on-key-failure` | A stubbed `delegate` reports `model_access`; Clara stops and points the user to Settings → API keys |
+| `clara/tracks-plan` | A multi-step objective calls `plan_update` |
 
-## Unit tests (milestone 1)
+Stubbed evals need `allowToolStubs`, which the channel grants only to `localDev()` callers, so run them with
+local `eve eval`.
+
+## Unit tests
 
 | File | Covers |
 | --- | --- |
 | `tests/policy.test.ts` | Batch validation (limits, duplicate IDs, unknown targets, tool subsets), dependency waves, cycles, brief rendering, result normalisation |
 | `tests/permissions.test.ts` | Tier classification, external and destructive command detection, approval decisions |
-| `tests/ledger.test.ts` | Session delegation budget arithmetic |
+| `tests/ledger.test.ts` | Session delegation budget arithmetic and per-assignment attempts |
+| `tests/failures.test.ts` | Failure classification and the retry bound |
+| `tests/plan.test.ts` | Plan updates (objective, duplicate ids, keeping finished steps) and progress |
+| `tests/crypto.test.ts` | AES-256-GCM sealing, associated data binding, key rotation |
+| `tests/providers.test.ts`, `tests/keys.test.ts`, `tests/key-actions.test.ts` | Key formats, provider checks, the encrypted key store (on PGlite) and the settings actions |
+| `tests/model-routing.test.ts` | Which credential a turn runs on, platform fallback, token cache |
+| `tests/auth.test.ts` | Better Auth sign-up and the eve channel accepting a real session cookie, rejecting forged ones |
+| `tests/chats.test.ts` | Chat list ownership |
 
 ## Acceptance scenarios (from PRODUCT_SPEC §12)
 
