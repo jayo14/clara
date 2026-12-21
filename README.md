@@ -58,6 +58,10 @@ execution environments. Real deliverables.**
   Settings → Memory, where you can edit or forget it. Projects group related chats and give each one
   the project's instructions and memory. Settings → Autonomy lets you make her ask before commands
   or before every change; external actions always wait for you.
+- **Your own computer:** pair a computer in Settings → Devices and run the `clara-bridge` CLI on it
+  (`npm run build:bridge` builds it). Share folders with `clara-bridge grant`, allow commands with
+  `clara-bridge allow`, and Clara can read, edit, run your tests and commit on a branch there.
+  Your computer enforces those grants itself; pushes wait for your approval.
 - **Recovery:** every failed specialist result says what kind of failure it was and whether a retry can
   help; each assignment may run at most twice per session.
 

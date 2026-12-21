@@ -59,6 +59,8 @@ local `eve eval`.
 | `tests/connectors.test.ts`, `tests/connections.test.ts` | Catalog setup modes, Google scopes per service, tool risk by verb, which connections a user gets |
 | `tests/google-connectors.test.ts`, `tests/capabilities.test.ts` | The user's encrypted Google grant and which services it covers; the capability report |
 | `tests/memory-rules.test.ts`, `tests/memory-store.test.ts`, `tests/memory-provider.test.ts` | Secret filter, provenance, dedupe and idempotency, per-user isolation, project scoping, recall and search |
+| `tests/bridge-protocol.test.ts`, `tests/bridge-store.test.ts`, `tests/bridge-routes.test.ts` | Request signing, replay and clock checks, pairing, per-device operation queue |
+| `tests/bridge-policy.test.ts`, `tests/bridge-ops.test.ts`, `tests/bridge-client.test.ts`, `tests/local-bridge.test.ts` | On-device grants (path escapes, symlinks, secrets, exact commands), real file and git operations, the CLI against the routes, local tool approvals |
 | `tests/projects.test.ts`, `tests/autonomy.test.ts` | Project ownership and chat assignment; autonomy levels only ever add approvals |
 
 ## Acceptance scenarios (from PRODUCT_SPEC §12)

@@ -15,3 +15,4 @@ Supersede rather than edit an accepted ADR.
 | [0008](0008-artifact-engine.md) | Artifacts are inspected by trusted code and stored privately | Accepted |
 | [0009](0009-connectors-and-discovery.md) | Connectors are MCP connections chosen per user, discovered on demand | Accepted |
 | [0010](0010-memory-projects-autonomy.md) | Memory is a Postgres-backed eve memory provider scoped to the signed-in user | Accepted |
+| [0011](0011-local-bridge.md) | The local bridge is an outbound-only CLI that enforces the person's grants on the device | Accepted |
