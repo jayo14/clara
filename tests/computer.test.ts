@@ -1,8 +1,10 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { classifyElement, guardAction, inputProblem, isPublicUrl, type PageElement, personCommands } from "../agent/lib/computer";
+import { classifyElement, guardAction, inputProblem, isPublicUrl, type PageElement, personActionAad, personCommands } from "../agent/lib/computer";
 import { type ComputerRouteDeps, handleComputer } from "../agent/lib/computer-routes";
 import { decidePermission } from "../agent/lib/permissions";
 import { advanceSteps, closeComputer, getComputer, openComputer, patchComputer } from "../shared/computer";
+import { decryptSecret, encryptSecret } from "../shared/crypto";
 import { addUser, testDb } from "./helpers/db";
 
 const el = (over: Partial<PageElement>): PageElement => ({ tag: "button", type: "", label: "", autocomplete: "", submits: false, form: null, ...over });
@@ -71,11 +73,13 @@ describe("the computer's record", () => {
 
 describe("taking control", () => {
   const post = (body: unknown) => new Request("https://clara.test/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const ring = { current: { version: 1, key: randomBytes(32) }, previous: [] };
   const deps = (driver: "clara" | "user", over: Partial<ComputerRouteDeps> = {}): ComputerRouteDeps => ({
     user: async () => "u1",
     load: async (u) => (u === "u1" ? ({ driver, status: "active" } as never) : null),
     setDriver: vi.fn(async () => {}),
     signal: vi.fn(async () => {}),
+    seal: async (userId, sessionId, action) => encryptSecret(JSON.stringify(action), personActionAad(userId, sessionId), ring),
     ...over,
   });
 
@@ -91,5 +95,16 @@ describe("taking control", () => {
     expect((await handleComputer(post(act), "s1", deps("user"))).status).toBe(202);
     expect((await handleComputer(post(act), "s1", deps("user", { user: async () => "u2" }))).status).toBe(404);
     expect((await handleComputer(post(act), "s1", deps("user", { user: async () => null }))).status).toBe(401);
+  });
+
+  it("never puts what the person typed in the waiting call's log", async () => {
+    const d = deps("user");
+    const action = { type: "type", text: "my-password" };
+    await handleComputer(post({ type: "act", action }), "s1", d);
+    const sent = vi.mocked(d.signal).mock.calls[0]?.[1];
+    expect(JSON.stringify(sent)).not.toContain("my-password");
+    if (sent?.type !== "act") throw new Error("expected an action");
+    expect(JSON.parse(decryptSecret(sent.sealed, personActionAad("u1", "s1"), ring))).toEqual(action);
+    expect(() => decryptSecret(sent.sealed, personActionAad("u1", "s2"), ring)).toThrow();
   });
 });

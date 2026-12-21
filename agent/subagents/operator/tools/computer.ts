@@ -1,9 +1,8 @@
 import { defineWorkflowTool, type WorkflowStepToolContext } from "eve/tools";
 import { createHook, sleep } from "eve/workflow";
-import { ComputerInputSchema, computerHookToken, inputProblem } from "../../../lib/computer";
+import { type ComputerHookSignal, ComputerInputSchema, computerHookToken, inputProblem } from "../../../lib/computer";
 import { type ActionResult, beginAction, claraAct, currentDriver, personAct } from "../../../lib/computer-steps";
 import { webUserId } from "../../../lib/principal";
-import type { ComputerSignal } from "../../../../shared/computer";
 
 /** How long Clara waits for the person before she gives up on this action. */
 const WAIT_FOR_PERSON = "20m";
@@ -30,7 +29,7 @@ export default defineWorkflowTool({
     const sessionId = ctx.session.parent?.rootSessionId ?? ctx.session.id;
     const step = ctx as unknown as WorkflowStepToolContext;
 
-    const hook = createHook<ComputerSignal>({ token: computerHookToken(sessionId) });
+    const hook = createHook<ComputerHookSignal>({ token: computerHookToken(sessionId) });
     if (await hook.getConflict()) return { ok: false, error: "The computer is already busy. Make one call at a time." };
     try {
       const signals = hook[Symbol.asyncIterator]();
@@ -42,7 +41,7 @@ export default defineWorkflowTool({
       while (driver !== "clara") {
         const signal = await Promise.race([signals.next(), sleep(WAIT_FOR_PERSON).then(() => null)]);
         if (signal === null || signal.done) return { ok: false, error: "The user didn't hand the computer back. Finish with what you have.", userDrove };
-        if (signal.value.type === "act") await personAct(step, ownerId, sessionId, signal.value.action);
+        if (signal.value.type === "act") await personAct(step, ownerId, sessionId, signal.value.sealed);
         driver = await currentDriver(ownerId, sessionId);
       }
       // After the person drove, the page may be anything: look before doing what was planned.

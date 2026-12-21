@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { PersonAction } from "../../shared/computer";
+import type { ComputerSignal, PersonAction } from "../../shared/computer";
+import type { EncryptedSecret } from "../../shared/crypto";
 
 /**
  * The rules for Clara's browser (ADR 0013), as pure functions. The computer tool reads what an
@@ -146,6 +147,14 @@ export function personCommands(action: PersonAction): string[][] {
       return [["back"]];
   }
 }
+
+/**
+ * What reaches the waiting call. eve keeps hook payloads in its durable log, and a person may be typing
+ * a password, so their actions travel encrypted and are opened only in the step that performs them.
+ */
+export type ComputerHookSignal = Exclude<ComputerSignal, { type: "act" }> | { type: "act"; sealed: EncryptedSecret };
+
+export const personActionAad = (userId: string, sessionId: string) => `clara:computer-action:v1:${userId}:${sessionId}`;
 
 /** The hook a waiting computer call listens on while the person has the browser. */
 export const computerHookToken = (sessionId: string) => `clara-computer:${sessionId}`;

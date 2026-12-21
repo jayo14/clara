@@ -1,6 +1,7 @@
 import type { WorkflowStepToolContext } from "eve/tools";
-import type { ComputerDriver, PersonAction } from "../../shared/computer";
-import { classifyElement, type ComputerInput, describeElementScript, guardAction, type PageElement, personCommands, VIEWPORT } from "./computer";
+import type { ComputerDriver } from "../../shared/computer";
+import type { EncryptedSecret } from "../../shared/crypto";
+import { classifyElement, type ComputerInput, describeElementScript, guardAction, type PageElement, personActionAad, personCommands, VIEWPORT } from "./computer";
 
 /**
  * The steps behind the computer tool: browser commands in the operator's own sandbox, and the row the
@@ -89,9 +90,11 @@ export async function currentDriver(ownerId: string, sessionId: string): Promise
 }
 
 /** One thing the person did while driving. Typed text goes to the page and is stored nowhere. */
-export async function personAct(ctx: WorkflowStepToolContext, ownerId: string, sessionId: string, action: PersonAction): Promise<void> {
+export async function personAct(ctx: WorkflowStepToolContext, ownerId: string, sessionId: string, sealed: EncryptedSecret): Promise<void> {
   "use step";
   try {
+    const [{ decryptSecret, keyRingFromEnv }, { PersonActionSchema }] = await Promise.all([import("../../shared/crypto"), import("../../shared/computer")]);
+    const action = PersonActionSchema.parse(JSON.parse(decryptSecret(sealed, personActionAad(ownerId, sessionId), keyRingFromEnv())));
     const sandbox = await ctx.getSandbox();
     for (const command of personCommands(action)) await browser(sandbox, command, ctx.abortSignal);
     await capture(sandbox, ownerId, sessionId);
