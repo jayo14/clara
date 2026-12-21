@@ -40,6 +40,8 @@ export interface DocxInspection {
   title?: string;
   headings: { level: number; text: string }[];
   paragraphs: { style?: string; text: string }[];
+  /** Tables' cells and the index of the paragraph each one follows (-1 before the first). Absent on files inspected earlier. */
+  tableData?: { after: number; rows: string[][] }[];
   wordCount: number;
   tables: number;
   images: number;
@@ -52,6 +54,8 @@ export interface XlsxSheet {
   formulas: number;
   /** The first rows of the sheet as display strings, for previews. */
   preview: string[][];
+  /** Formulas in the previewed cells, by cell reference. Absent on files inspected earlier. */
+  formulaCells?: Record<string, string>;
 }
 
 export interface XlsxInspection {
@@ -63,7 +67,18 @@ export interface XlsxInspection {
 export interface PptxInspection {
   kind: "pptx";
   title?: string;
-  slides: { index: number; title?: string; text: string[]; images: number; hasNotes: boolean }[];
+  slides: PptxSlide[];
+}
+
+export interface PptxSlide {
+  index: number;
+  title?: string;
+  text: string[];
+  images: number;
+  hasNotes: boolean;
+  /** Speaker notes and the slide's first chart. Absent on files inspected earlier. */
+  notes?: string;
+  chart?: { title?: string; labels: string[]; values: number[] };
 }
 
 export interface PdfInspection {
@@ -97,6 +112,9 @@ export interface InspectionResult {
 const PREVIEW_ROWS = 25;
 const PREVIEW_COLS = 12;
 const MAX_PARAGRAPHS = 200;
+const MAX_TABLES = 20;
+const MAX_NOTES = 2_000;
+const MAX_CHART_POINTS = 12;
 const EXCERPT_CHARS = 4_000;
 
 export async function inspectArtifact(name: string, bytes: Uint8Array): Promise<InspectionResult> {
@@ -167,7 +185,7 @@ type Package = Map<string, string>;
 const OOXML_PARTS: Record<"docx" | "xlsx" | "pptx", RegExp> = {
   docx: /^(\[Content_Types\]\.xml|docProps\/core\.xml|word\/document\.xml|word\/media\/.+)$/,
   xlsx: /^(\[Content_Types\]\.xml|docProps\/core\.xml|xl\/workbook\.xml|xl\/_rels\/workbook\.xml\.rels|xl\/sharedStrings\.xml|xl\/worksheets\/[^/]+\.xml)$/,
-  pptx: /^(\[Content_Types\]\.xml|docProps\/core\.xml|ppt\/presentation\.xml|ppt\/_rels\/presentation\.xml\.rels|ppt\/slides\/[^/]+\.xml|ppt\/slides\/_rels\/[^/]+\.rels)$/,
+  pptx: /^(\[Content_Types\]\.xml|docProps\/core\.xml|ppt\/presentation\.xml|ppt\/_rels\/presentation\.xml\.rels|ppt\/slides\/[^/]+\.xml|ppt\/slides\/_rels\/[^/]+\.rels|ppt\/notesSlides\/[^/]+\.xml|ppt\/charts\/chart[^/]*\.xml)$/,
 };
 
 function openPackage(name: string, bytes: Uint8Array, format: "docx" | "xlsx" | "pptx"): Package {
@@ -258,16 +276,27 @@ function inspectDocx(pkg: Package): DocxInspection {
   if (!doc) throw new ArtifactRejected("CORRUPT", "The document has no word/document.xml.");
   const headings: DocxInspection["headings"] = [];
   const paragraphs: DocxInspection["paragraphs"] = [];
+  const tableData: NonNullable<DocxInspection["tableData"]> = [];
   let words = 0;
-  for (const m of doc.matchAll(/<w:p[\s>][\s\S]*?<\/w:p>/g)) {
+  let tableEnd = 0;
+  for (const m of doc.matchAll(/<w:tbl>|<w:p[\s>][\s\S]*?<\/w:p>/g)) {
+    if (m[0] === "<w:tbl>") {
+      if (m.index < tableEnd) continue; // a table inside a table
+      const end = doc.indexOf("</w:tbl>", m.index);
+      tableEnd = end === -1 ? doc.length : end;
+      if (tableData.length < MAX_TABLES) tableData.push({ after: paragraphs.length - 1, rows: tableRows(doc.slice(m.index, tableEnd)) });
+      continue;
+    }
     const p = m[0];
+    const inTable = m.index < tableEnd;
     const text = runText(p, "w").replace(/\s+/g, " ").trim();
     if (!text) continue;
     const style = p.match(/<w:pStyle\s+w:val="([^"]+)"/)?.[1];
     words += text.split(" ").length;
     const level = headingLevel(style);
     if (level !== undefined) headings.push({ level, text });
-    if (paragraphs.length < MAX_PARAGRAPHS) paragraphs.push(style ? { style, text } : { text });
+    // A table's text is shown as the table.
+    if (!inTable && paragraphs.length < MAX_PARAGRAPHS) paragraphs.push(style ? { style, text } : { text });
   }
   const title = coreTitle(pkg) ?? headings.find((h) => h.level === 0)?.text;
   return {
@@ -275,10 +304,17 @@ function inspectDocx(pkg: Package): DocxInspection {
     ...(title ? { title } : {}),
     headings,
     paragraphs,
+    tableData,
     wordCount: words,
     tables: (doc.match(/<w:tbl>/g) ?? []).length,
     images: partNames(pkg).filter((n) => n.startsWith("word/media/")).length,
   };
+}
+
+function tableRows(xml: string): string[][] {
+  return [...xml.matchAll(/<w:tr[\s>][\s\S]*?<\/w:tr>/g)]
+    .slice(0, PREVIEW_ROWS)
+    .map((row) => [...row[0].matchAll(/<w:tc[\s>][\s\S]*?<\/w:tc>/g)].slice(0, PREVIEW_COLS).map((cell) => runText(cell[0], "w").replace(/\s+/g, " ").trim()));
 }
 
 function headingLevel(style: string | undefined): number | undefined {
@@ -342,6 +378,7 @@ function inspectXlsx(pkg: Package): XlsxInspection {
 function readSheet(name: string, xml: string, shared: string[]): XlsxSheet {
   const dimension = xml.match(/<dimension\s+ref="([^"]+)"/)?.[1];
   const preview: string[][] = [];
+  const formulaCells: Record<string, string> = {};
   let rows = 0;
   let formulas = 0;
   for (const r of xml.matchAll(/<row\s[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
@@ -366,10 +403,12 @@ function readSheet(name: string, xml: string, shared: string[]): XlsxSheet {
       else if (v !== undefined) value = decodeXml(v);
       while (row.length < col) row.push("");
       row[col] = value;
+      const formula = inner.match(/<f(?:\s[^>]*)?>([\s\S]*?)<\/f>/)?.[1];
+      if (formula && ref) formulaCells[ref] = `=${decodeXml(formula)}`;
     }
     preview.push(row);
   }
-  return { name, ...(dimension ? { dimension } : {}), rows, formulas, preview };
+  return { name, ...(dimension ? { dimension } : {}), rows, formulas, preview, formulaCells };
 }
 
 function inspectPptx(pkg: Package): PptxInspection {
@@ -396,16 +435,47 @@ function inspectPptx(pkg: Package): PptxInspection {
     }
     // Decks built without placeholders: the first line stands in as the title.
     if (!title && text.length > 0) title = text.shift();
+    const slideParts = [...relsMap(slideRels).values()].map((t) => resolvePart("ppt/slides", t));
+    const notesPart = slideParts.find((n) => n.startsWith("ppt/notesSlides/"));
+    const notes = notesPart ? readNotes(pkg.get(notesPart) ?? "") : "";
+    const chartPart = slideParts.find((n) => n.startsWith("ppt/charts/"));
+    const chart = chartPart ? readChart(pkg.get(chartPart) ?? "") : undefined;
     slides.push({
       index: slides.length + 1,
       ...(title ? { title } : {}),
       text,
       images: (xml.match(/<p:pic>/g) ?? []).length,
       hasNotes: /relationships\/notesSlide"/.test(slideRels),
+      ...(notes ? { notes } : {}),
+      ...(chart ? { chart } : {}),
     });
   }
   const title = coreTitle(pkg) ?? slides[0]?.title;
   return { kind: "pptx", ...(title ? { title } : {}), slides };
+}
+
+/** The text of the notes placeholder, without the slide number PowerPoint adds. */
+function readNotes(xml: string): string {
+  const body = [...xml.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)].find((s) => /<p:ph\s[^>]*type="body"/.test(s[0]))?.[0] ?? "";
+  return [...body.matchAll(/<a:p>[\s\S]*?<\/a:p>/g)]
+    .map((p) => runText(p[0], "a").trim())
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, MAX_NOTES);
+}
+
+/** The first series of a chart, from the values Office caches in the chart part. */
+function readChart(xml: string): PptxSlide["chart"] {
+  const series = xml.match(/<c:ser>[\s\S]*?<\/c:ser>/)?.[0];
+  if (!series) return undefined;
+  const points = (tag: string) =>
+    [...(series.match(new RegExp(`<c:${tag}>[\\s\\S]*?</c:${tag}>`))?.[0] ?? "").matchAll(/<c:pt\s[^>]*>[\s\S]*?<c:v>([\s\S]*?)<\/c:v>/g)]
+      .slice(0, MAX_CHART_POINTS)
+      .map((m) => decodeXml(m[1] as string));
+  const values = points("val").map(Number);
+  if (values.length === 0 || values.some((v) => !Number.isFinite(v))) return undefined;
+  const title = runText(xml.match(/<c:title>[\s\S]*?<\/c:title>/)?.[0] ?? "", "a").trim();
+  return { ...(title ? { title } : {}), labels: points("cat"), values };
 }
 
 // ── PDF ────────────────────────────────────────────────────────────────────
