@@ -96,8 +96,27 @@ export const userSettings = pgTable("user_settings", {
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
   preferredProvider: text("preferred_provider"),
+  /** autonomous | cautious | supervised (shared/autonomy.ts). Null means the default. */
+  autonomy: text("autonomy"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** A person's project: related chats that share instructions and project memory. */
+export const project = pgTable(
+  "project",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Standing instructions for every chat in the project, written by the user. */
+    instructions: text("instructions").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("project_owner_idx").on(t.ownerId, t.updatedAt)],
+);
 
 /** The chat list. Messages stay in eve; this row only says who owns which session. */
 export const chat = pgTable(
@@ -108,6 +127,8 @@ export const chat = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     title: text("title").notNull().default("New conversation"),
+    /** The project this chat belongs to, if any. Its instructions and memory apply to the chat. */
+    projectId: text("project_id").references(() => project.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -157,4 +178,33 @@ export const artifactContent = pgTable("artifact_content", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const schema = { user, session, account, verification, providerKey, userSettings, chat, artifact, artifactContent };
+/**
+ * Long-term memory (PRODUCT_SPEC §10). One short statement per row, always owned by one user.
+ * Provenance says where it came from; project rows apply only to that project's chats.
+ */
+export const memoryItem = pgTable(
+  "memory_item",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    scope: text("scope").$type<"personal" | "project">().notNull(),
+    projectId: text("project_id").references(() => project.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"preference" | "fact" | "assumption">().notNull(),
+    content: text("content").notNull(),
+    source: text("source").$type<"user-stated" | "inferred" | "settings">().notNull(),
+    /** The chat the memory was saved in, if any. */
+    sourceSessionId: text("source_session_id"),
+    /** eve's operation or tool-call id, so a retried save doesn't create a duplicate. */
+    idempotencyKey: text("idempotency_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("memory_owner_idx").on(t.ownerId, t.updatedAt),
+    uniqueIndex("memory_owner_idempotency_idx").on(t.ownerId, t.idempotencyKey),
+  ],
+);
+
+export const schema = { user, session, account, verification, providerKey, userSettings, chat, artifact, artifactContent, project, memoryItem };

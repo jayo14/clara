@@ -49,7 +49,9 @@ workers. Everything below the channel runs inside eve's durable runtime (Vercel 
 | Execution environments | eve sandbox (Vercel Sandbox in prod, Docker or just-bash locally) with an egress allow-list | `agent/sandbox.ts`, `agent/subagents/*/sandbox.ts`, `agent/lib/sandbox-policy.ts` |
 | Codebase workspace | `repo_clone` / `repo_push` / `repo_open_pr` / `repo_checks` on the user's GitHub account (ADR 0007) | `agent/tools/repo_*.ts`, `agent/lib/repo-workspace.ts`, `agent/lib/repo-shell.ts`, `shared/github.ts` |
 | Connectors | eve connections (MCP / OAuth via Vercel Connect) | `agent/connections/` (milestone 5) |
-| Long-term memory | eve memory providers | milestone 8 |
+| Long-term memory | eve memory slot with Clara's own provider, scoped to the web user (ADR 0010) | `agent/memory/memory.ts`, `agent/lib/memory.ts`, `shared/memory/` |
+| Projects | Project instructions and project memory recalled into each project chat | `shared/projects.ts`, `agent/lib/memory.ts` |
+| Configurable autonomy | User level applied after the default policy; can only add approvals | `agent/lib/autonomy.ts`, `shared/autonomy.ts`, `agent/agent.ts` |
 | Evaluations | eve evals | `evals/` |
 
 ## 3. Agent hierarchy and delegation
@@ -126,7 +128,7 @@ eve applies the root policy to local subagent sessions too, and a subagent can o
 | Task index | Application DB, later milestone |
 | Artifact registry (versions, inspection, owner) | Application DB (`artifact`) |
 | Artifact bytes | Private Vercel Blob; `artifact_content` table in local development (ADR 0008) |
-| Long-term memory | eve memory provider, milestone 8 |
+| Long-term memory, projects, autonomy level | Application DB (`memory_item`, `project`, `chat.project_id`, `user_settings.autonomy`), read by the eve memory provider (ADR 0010) |
 
 Clara never keeps a second copy of execution state. The product database stores references to eve
 sessions and ingests eve events idempotently by event ID (the legacy JSONL/DB drift is not repeated).

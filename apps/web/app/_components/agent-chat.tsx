@@ -44,11 +44,14 @@ export function AgentChat({
   sessionId,
   sessionless = false,
   needsKey = false,
+  project,
 }: {
   readonly sessionId?: string;
   readonly sessionless?: boolean;
   /** The person has no API key saved and the platform key isn't available to them. */
   readonly needsKey?: boolean;
+  /** Start the chat inside this project: its instructions and memory apply. */
+  readonly project?: { readonly id: string; readonly name: string };
 }) {
   const [cancellationError, setCancellationError] = useState<string>();
   const [endedSessionId, setEndedSessionId] = useState<string>();
@@ -80,7 +83,7 @@ export function AgentChat({
         replaceSessionRoute(session.sessionId);
         if (recordedSessionId.current !== session.sessionId) {
           recordedSessionId.current = session.sessionId;
-          void recordChatAction(session.sessionId, firstMessage.current).catch(() => undefined);
+          void recordChatAction(session.sessionId, firstMessage.current, project?.id).catch(() => undefined);
         }
       }
     },
@@ -249,6 +252,14 @@ export function AgentChat({
         {showConversationLayout ? null : (
           <div className="flex flex-col items-center gap-3 text-center">
             <h1 className="font-medium text-5xl tracking-tighter">{AGENT_NAME}</h1>
+            {project ? (
+              <p className="text-sm">
+                In project{" "}
+                <a className="font-medium underline underline-offset-4" href={`/projects/${encodeURIComponent(project.id)}`}>
+                  {project.name}
+                </a>
+              </p>
+            ) : null}
             {needsKey ? (
               <p className="text-muted-foreground text-sm">
                 Add an API key in{" "}

@@ -3,7 +3,10 @@ import { DELEGATION_LIMITS } from "./lib/contracts";
 import { exhaustedAssignments, MAX_ATTEMPTS_PER_ASSIGNMENT } from "./lib/failures";
 import { claraModel } from "./lib/models";
 import { delegationLedger, requestedAssignments } from "./lib/ledger";
+import { applyAutonomy, autonomyFor } from "./lib/autonomy";
+import { connectorUserId } from "./lib/connections";
 import { decidePermission } from "./lib/permissions";
+import { WEB_AUTHENTICATOR } from "./lib/web-auth";
 
 export default defineAgent({
   description: "Clara, the root orchestrator. Owns the user's objective end to end.",
@@ -25,7 +28,7 @@ export default defineAgent({
     },
   },
   // Applies to every call Clara makes and to local subagent sessions (ADR 0004).
-  approval: ({ toolName, toolInput }) => {
+  approval: async ({ toolName, toolInput, session }) => {
     if (toolName === "delegate") {
       const { spawned, attempts } = delegationLedger.get();
       const exhausted = exhaustedAssignments(toolInput, attempts ?? {});
@@ -44,6 +47,9 @@ export default defineAgent({
       }
       return undefined;
     }
-    return decidePermission(toolName, toolInput);
+    // The user's autonomy setting can only add approvals on top of the defaults (ADR 0010).
+    const base = decidePermission(toolName, toolInput);
+    if (base !== undefined) return base;
+    return applyAutonomy(base, toolName, await autonomyFor(connectorUserId(session.auth.current, WEB_AUTHENTICATOR)));
   },
 });
