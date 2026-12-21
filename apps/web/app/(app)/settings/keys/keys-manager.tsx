@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import type { KeySettings } from "../../../../../shared/key-actions";
+import type { KeySettings } from "@shared/key-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { preferProviderAction, removeKeyAction, saveKeyAction } from "./actions";
@@ -42,7 +42,7 @@ export function KeysManager({
   return (
     <div className="space-y-4">
       {settings.keys.length === 0 ? (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 text-sm">
+        <p className="rounded-[16px] border border-honey-line bg-honey px-4 py-3 text-honey-ink text-sm">
           Add a key to start. A Vercel AI Gateway key gives Clara every model with one key.
         </p>
       ) : null}
@@ -55,7 +55,7 @@ export function KeysManager({
         const saved = settings.keys.find((k) => k.provider === provider.id);
         const active = settings.active === provider.id;
         return (
-          <section className="space-y-3 rounded-lg border p-4" key={provider.id}>
+          <section className="space-y-3 rounded-[22px] border bg-card p-5" key={provider.id}>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="font-medium">

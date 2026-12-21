@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { moveChatAction } from "@/app/projects/actions";
+import { moveChatAction } from "@/app/(app)/projects/actions";
 
 /** Moves a chat into one of the person's projects, or out of any. */
 export function MoveChat({
@@ -17,7 +17,7 @@ export function MoveChat({
   return (
     <select
       aria-label="Project"
-      className="max-w-40 shrink-0 rounded-md border bg-transparent px-2 py-1 text-muted-foreground text-xs"
+      className="max-w-40 shrink-0 rounded-full border border-line-pill bg-card px-3 py-1.5 text-muted-foreground text-xs"
       defaultValue={projectId ?? ""}
       disabled={pending}
       onChange={(e) => {

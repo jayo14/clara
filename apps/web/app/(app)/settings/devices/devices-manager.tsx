@@ -30,7 +30,7 @@ export function DevicesManager({ devices, server }: { readonly devices: DeviceRo
         </p>
       ) : null}
 
-      <section className="space-y-3 rounded-lg border p-4">
+      <section className="space-y-3 rounded-[22px] border bg-card p-5">
         <h2 className="font-medium">Pair a computer</h2>
         <ol className="list-decimal space-y-1 pl-5 text-muted-foreground text-sm">
           <li>Install the Clara bridge on the computer (Node 22 or later).</li>
@@ -46,7 +46,7 @@ export function DevicesManager({ devices, server }: { readonly devices: DeviceRo
           </li>
         </ol>
         {pairing ? (
-          <div className="space-y-1 rounded-md bg-muted px-3 py-2">
+          <div className="space-y-1 rounded-[12px] bg-linen px-3.5 py-3">
             <p className="font-mono text-sm">
               clara-bridge pair {server} {pairing.code}
             </p>
@@ -72,11 +72,11 @@ export function DevicesManager({ devices, server }: { readonly devices: DeviceRo
       {devices.length === 0 ? (
         <p className="text-muted-foreground text-sm">No computers paired yet.</p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y divide-line-soft overflow-hidden rounded-[22px] border bg-card">
           {devices.map((d) => (
             <li className="space-y-2 px-4 py-3" key={d.id}>
               <div className="flex items-center gap-3">
-                <span className={d.online ? "size-2 rounded-full bg-green-500" : "size-2 rounded-full bg-muted-foreground/40"} />
+                <span className={d.online ? "size-2 rounded-full bg-live" : "size-2 rounded-full bg-muted-foreground/40"} />
                 <span className="font-medium">{d.name}</span>
                 <span className="text-muted-foreground text-xs">
                   {d.online ? "Connected" : d.lastSeenAt ? `Last seen ${new Date(d.lastSeenAt).toLocaleString()}` : "Never connected"}

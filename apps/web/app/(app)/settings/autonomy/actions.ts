@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isAutonomyLevel, setAutonomy } from "../../../../../shared/autonomy";
-import { getDb } from "../../../../../shared/db/client";
+import { isAutonomyLevel, setAutonomy } from "@shared/autonomy";
+import { getDb } from "@shared/db/client";
 import { requireUser } from "@/lib/server";
 
 export async function setAutonomyAction(level: string): Promise<{ ok: boolean; message: string }> {

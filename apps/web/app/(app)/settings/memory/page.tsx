@@ -1,11 +1,10 @@
-import { getDb } from "../../../../../shared/db/client";
-import { listMemories } from "../../../../../shared/memory/store";
-import { listProjects } from "../../../../../shared/projects";
-import { AppNav } from "@/app/_components/app-nav";
+import { getDb } from "@shared/db/client";
+import { listMemories } from "@shared/memory/store";
+import { listProjects } from "@shared/projects";
 import { requireUser } from "@/lib/server";
 import { type MemoryRow, MemoryManager } from "./memory-manager";
 
-export const metadata = { title: "Memory · Clara" };
+export const metadata = { title: "Memory" };
 
 export default async function MemoryPage() {
   const user = await requireUser();
@@ -22,10 +21,9 @@ export default async function MemoryPage() {
     updatedAt: m.updatedAt.toISOString(),
   }));
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-8 px-4 pt-20 pb-10">
-      <AppNav />
+    <div className="flex flex-col gap-6">
       <div className="space-y-2">
-        <h1 className="font-semibold text-2xl">Memory</h1>
+        <h2 className="font-serif text-[26px]">Memory</h2>
         <p className="text-muted-foreground text-sm">
           What Clara remembers about you between chats. She saves short preferences and facts when you tell her
           something lasting, marks her own guesses as assumptions, and never stores passwords, keys, codes or payment
@@ -33,6 +31,6 @@ export default async function MemoryPage() {
         </p>
       </div>
       <MemoryManager rows={rows} />
-    </main>
+    </div>
   );
 }

@@ -72,7 +72,7 @@ export function MemoryManager({ rows }: { readonly rows: MemoryRow[] }) {
       <form className="flex gap-2" onSubmit={onAdd}>
         <select
           aria-label="Kind"
-          className="rounded-md border bg-transparent px-2 text-sm"
+          className="rounded-[14px] border border-input bg-card px-3 text-sm"
           defaultValue="preference"
           name="kind"
         >
@@ -94,7 +94,7 @@ export function MemoryManager({ rows }: { readonly rows: MemoryRow[] }) {
           return (
             <section className="space-y-2" key={g.kind}>
               <h2 className="font-medium">{g.title}</h2>
-              <ul className="divide-y rounded-lg border">
+              <ul className="divide-y divide-line-soft overflow-hidden rounded-[22px] border bg-card">
                 {items.map((r) => (
                   <li className="space-y-1 px-4 py-3" key={r.id}>
                     {editing === r.id ? (

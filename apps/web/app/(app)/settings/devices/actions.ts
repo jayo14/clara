@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createPairingCode, revokeDevice } from "../../../../../shared/bridge/store";
-import { getDb } from "../../../../../shared/db/client";
+import { createPairingCode, revokeDevice } from "@shared/bridge/store";
+import { getDb } from "@shared/db/client";
 import { requireUser } from "@/lib/server";
 
 // Each action re-checks the signed-in user; the client never names whose devices to change.

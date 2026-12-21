@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getDb } from "../../../../../shared/db/client";
-import { MEMORY_KINDS, type MemoryKind } from "../../../../../shared/memory/rules";
-import { forgetAllMemories, forgetMemory, rememberMemory, updateMemory } from "../../../../../shared/memory/store";
+import { getDb } from "@shared/db/client";
+import { MEMORY_KINDS, type MemoryKind } from "@shared/memory/rules";
+import { forgetAllMemories, forgetMemory, rememberMemory, updateMemory } from "@shared/memory/store";
 import { requireUser } from "@/lib/server";
 
 // Each action re-checks the signed-in user; the client never names whose memory to change.

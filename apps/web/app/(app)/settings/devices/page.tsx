@@ -1,11 +1,10 @@
 import { headers } from "next/headers";
-import { listDevices } from "../../../../../shared/bridge/store";
-import { getDb } from "../../../../../shared/db/client";
-import { AppNav } from "@/app/_components/app-nav";
+import { listDevices } from "@shared/bridge/store";
+import { getDb } from "@shared/db/client";
 import { requireUser } from "@/lib/server";
 import { type DeviceRow, DevicesManager } from "./devices-manager";
 
-export const metadata = { title: "Devices · Clara" };
+export const metadata = { title: "Devices" };
 
 const ONLINE_WINDOW_MS = 90_000;
 
@@ -24,10 +23,9 @@ export default async function DevicesPage() {
   const h = await headers();
   const server = process.env.CLARA_PUBLIC_URL ?? process.env.BETTER_AUTH_URL ?? `https://${h.get("host") ?? "your-clara-url"}`;
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-8 px-4 pt-20 pb-10">
-      <AppNav />
+    <div className="flex flex-col gap-6">
       <div className="space-y-2">
-        <h1 className="font-semibold text-2xl">Devices</h1>
+        <h2 className="font-serif text-[26px]">Devices</h2>
         <p className="text-muted-foreground text-sm">
           Let Clara work in folders on your own computer through the Clara bridge. You choose each folder, whether she
           may write or use git, and each command she may run, on the computer itself. Files with credentials are never
@@ -35,6 +33,6 @@ export default async function DevicesPage() {
         </p>
       </div>
       <DevicesManager devices={rows} server={server} />
-    </main>
+    </div>
   );
 }

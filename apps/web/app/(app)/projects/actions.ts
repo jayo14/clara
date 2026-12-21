@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getDb } from "../../../../shared/db/client";
-import { assignChat, createProject, deleteProject, updateProject } from "../../../../shared/projects";
+import { getDb } from "@shared/db/client";
+import { assignChat, createProject, deleteProject, updateProject } from "@shared/projects";
 import { requireUser } from "@/lib/server";
 
 // Each action re-checks the signed-in user; the client never names whose projects to change.

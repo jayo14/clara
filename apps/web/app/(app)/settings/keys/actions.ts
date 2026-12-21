@@ -6,7 +6,7 @@ import {
   removeProviderKey,
   saveProviderKey,
   type ActionResult,
-} from "../../../../../shared/key-actions";
+} from "@shared/key-actions";
 import { getKeyStore, requireUser } from "@/lib/server";
 
 // Each action re-checks the signed-in user; the client never names whose keys to change.

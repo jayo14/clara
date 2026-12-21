@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AUTONOMY_DESCRIPTIONS, AUTONOMY_LEVELS, type AutonomyLevel } from "../../../../../shared/autonomy";
+import { AUTONOMY_DESCRIPTIONS, AUTONOMY_LEVELS, type AutonomyLevel } from "@shared/autonomy";
 import { setAutonomyAction } from "./actions";
 
 export function AutonomyPicker({ current }: { readonly current: AutonomyLevel }) {
@@ -13,12 +13,12 @@ export function AutonomyPicker({ current }: { readonly current: AutonomyLevel })
       <legend className="sr-only">Autonomy level</legend>
       {AUTONOMY_LEVELS.map((id) => (
         <label
-          className="flex cursor-pointer gap-3 rounded-lg border p-4 has-[:checked]:border-foreground"
+          className="flex cursor-pointer gap-3 rounded-[22px] border bg-card p-5 has-[:checked]:border-primary has-[:checked]:shadow-[0_0_0_1px_#1F4D36]"
           key={id}
         >
           <input
             checked={level === id}
-            className="mt-1"
+            className="mt-1 accent-primary"
             name="autonomy"
             onChange={() => {
               setLevel(id);
