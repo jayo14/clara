@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { artifact } from "../db/schema";
 import { safeArtifactName } from "./formats";
@@ -154,5 +154,18 @@ export async function artifactVersions(db: Db, a: ArtifactRecord): Promise<Artif
     .from(artifact)
     .where(and(eq(artifact.ownerId, a.ownerId), eq(artifact.sessionId, a.sessionId), eq(artifact.name, a.name)))
     .orderBy(desc(artifact.version));
+  return rows.map(toRecord);
+}
+
+/**
+ * Everything published in a conversation since a moment, for the agent runtime (which already
+ * runs inside the session, so no owner filter). Used to check what specialists say they delivered.
+ */
+export async function artifactsForSession(db: Db, sessionId: string, since: Date): Promise<ArtifactRecord[]> {
+  const rows = await db
+    .select()
+    .from(artifact)
+    .where(and(eq(artifact.sessionId, sessionId), gte(artifact.createdAt, since)))
+    .orderBy(desc(artifact.createdAt));
   return rows.map(toRecord);
 }

@@ -1,5 +1,6 @@
 import { defineWorkflowTool, type WorkflowToolContext } from "eve/tools";
 import { sleep } from "eve/workflow";
+import { type DeliveredFile, reconcileDeliveries } from "../lib/artifacts";
 import { withFailure } from "../lib/failures";
 import {
   ChildResultSchema,
@@ -54,6 +55,7 @@ export default defineWorkflowTool({
 
     const results = new Map<string, AgentResult>();
     let spawned = 0;
+    const startedAt = await now();
 
     for (const [waveIndex, wave] of validation.waves.entries()) {
       for (const group of chunk(wave, DELEGATION_LIMITS.maxParallel)) {
@@ -76,12 +78,15 @@ export default defineWorkflowTool({
     }
 
     const ordered = input.assignments.flatMap((a) => results.get(a.id) ?? []);
+    const published = await publishedSince(ctx.session.parent?.rootSessionId ?? ctx.session.id, startedAt);
+    const deliveries = published === undefined ? undefined : reconcileDeliveries(ordered, published);
     return {
       ok: true as const,
       spawned,
       errors: [] as string[],
       results: ordered,
-      note: "Verify these results before relying on them. 'completed' is the agent's own claim; check artifacts and evidence.",
+      ...(deliveries ? { deliveredFiles: deliveries.files, unpublishedClaims: deliveries.unpublished } : {}),
+      note: "Verify these results before relying on them. 'completed' is the agent's own claim; check artifacts and evidence. deliveredFiles is what was actually stored for the user; a file in unpublishedClaims was never delivered.",
     };
   },
 });
@@ -107,6 +112,20 @@ async function runAssignment(assignment: AgentAssignment, brief: string, ctx: Wo
 
   const finishedAt = await now();
   return normalizeResult(assignment, outcome, finishedAt - startedAt);
+}
+
+/** Files published in this conversation since the call began, or undefined without a database. */
+async function publishedSince(sessionId: string, sinceMs: number): Promise<DeliveredFile[] | undefined> {
+  "use step";
+  if (!process.env.DATABASE_URL) return undefined;
+  const [{ getDb }, { artifactsForSession }, { toDelivered }] = await Promise.all([
+    import("../../shared/db/client"),
+    import("../../shared/artifacts/registry"),
+    import("../lib/artifacts"),
+  ]);
+  // A second of slack for clock skew between the workflow step and the database.
+  const rows = await artifactsForSession(await getDb(), sessionId, new Date(sinceMs - 1000));
+  return rows.map(toDelivered);
 }
 
 /** Clocks are side effects: read them in a step so replay sees the recorded value. */

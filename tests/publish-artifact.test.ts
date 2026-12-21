@@ -49,3 +49,21 @@ describe("publish_artifact", () => {
     expect(rootSessionId(session(null))).toBe("child");
   });
 });
+
+describe("reconcileDeliveries", () => {
+  it("flags deliverables a specialist claimed but never published", async () => {
+    const { reconcileDeliveries } = await import("../agent/lib/artifacts");
+    const files = [
+      { artifactId: "a1", name: "Q3 report.docx", version: 1, format: "docx", url: "/artifacts/a1", sourcePath: "outputs/q3.docx", warnings: [] },
+    ];
+    const r = reconcileDeliveries(
+      [
+        { id: "write", artifacts: ["outputs/q3.docx", "/workspace/outputs/q3.docx", "outputs/chart.png", "https://example.com/source"] },
+        { id: "deck", artifacts: ["outputs/pitch.pptx", "/artifacts/a1"] },
+      ],
+      files,
+    );
+    expect(r.unpublished).toEqual([{ assignment: "deck", claim: "outputs/pitch.pptx" }]);
+    expect(r.files).toHaveLength(1);
+  });
+});
