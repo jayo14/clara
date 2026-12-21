@@ -16,3 +16,5 @@ Supersede rather than edit an accepted ADR.
 | [0009](0009-connectors-and-discovery.md) | Connectors are MCP connections chosen per user, discovered on demand | Accepted |
 | [0010](0010-memory-projects-autonomy.md) | Memory is a Postgres-backed eve memory provider scoped to the signed-in user | Accepted |
 | [0011](0011-local-bridge.md) | The local bridge is an outbound-only CLI that enforces the person's grants on the device | Accepted |
+| [0012](0012-web-client-records-and-controls.md) | The web client reads small product records and controls runs through eve hooks | Accepted |
+| [0013](0013-computer-the-person-can-take-over.md) | Clara's computer is a sandboxed browser the person can watch and take over | Accepted |

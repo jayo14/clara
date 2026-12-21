@@ -33,11 +33,16 @@ execution environments. Real deliverables.**
   specialist.
 
 - **Web client:** a Next.js app (`apps/web`) with sign-up and sign-in (email and password, GitHub
-  optional), a chat list, Clara's plan shown as a live checklist, and approvals answered in the browser.
+  optional), tasks with a live view of each agent, approvals in the chat, and work views for code,
+  design, slides, documents, sheets and PDFs.
+  You can pause, stop or steer a run of several agents while it works.
+- **Clara's computer:** she can use websites in a sandboxed browser while you watch, and you can take
+  over at any time. She never types passwords or payment details, and asks before anything final.
+- **Schedules:** a calendar for events, to dos and work Clara starts by herself at the time you set.
 - **Bring your own key:** Settings → API keys takes a Vercel AI Gateway, Anthropic or OpenAI key,
   verifies it, encrypts it (AES-256-GCM) and runs Clara and every specialist on it. Keys never reach
   the model, the browser or logs.
-- **Codebase workspace:** connect GitHub in Settings and ask Clara to change a repository. She (or the
+- **Codebase workspace:** connect GitHub in Connections and ask Clara to change a repository. She (or the
   developer specialist) clones it into the sandbox on a feature branch, makes and tests the change,
   commits as you, and, after your approval, pushes and opens a pull request, then reads CI. Default
   and release branches are never pushed to, and force-pushes never happen.
@@ -45,9 +50,9 @@ execution environments. Real deliverables.**
   DOCX, XLSX, PPTX or PDF (or CSV/Markdown) in its sandbox and delivers it with `publish_artifact`.
   Clara opens every file in trusted code before storing it (a Markdown outline named `.pptx` is
   refused), returns what it found so the agent can fix problems, and keeps numbered versions. Files
-  show up as cards in the chat and under **Files**, with previews (document outline, sheet grids,
+  show up as cards in the chat and in **Workspace**, with previews (document outline, sheet grids,
   slide cards, the PDF itself) and owner-only downloads. Storage is private Vercel Blob.
-- **Connectors and skills:** connect Gmail, Google Drive and Google Calendar in Settings →
+- **Connectors and skills:** connect Gmail, Google Drive and Google Calendar in
   Connections (Google's official Workspace MCP servers, on your own Google account), and Notion and
   Slack through Vercel Connect. Clara checks what you've connected with `capabilities`, finds each
   service's tools on demand, and loads procedures such as inbox triage, meeting prep and workspace

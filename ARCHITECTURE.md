@@ -101,6 +101,9 @@ above is code.
 5. Normalise every outcome into an `AgentResult` (completed, failed, blocked, timed out).
 6. Return all results. Clara verifies and synthesises; specialists never talk to the user.
 
+While a batch runs, the person can pause or stop it, write to one agent, or hold one that hasn't
+started: `agent/channels/runs.ts` checks the owner and wakes the workflow's hook (ADR 0012).
+
 Because `delegate` is a workflow tool, a crash or redeploy mid-delegation replays from recorded steps
 instead of re-spawning finished children.
 
@@ -126,7 +129,9 @@ eve applies the root policy to local subagent sessions too, and a subagent can o
 | Users, auth sessions, encrypted provider keys, preferences, chat index | Application DB (Postgres via Drizzle, `shared/db/`) |
 | Connector grants (Google) | Application DB (Better Auth `account`, encrypted tokens) |
 | Connector grants (Notion, Slack) | Vercel Connect |
-| Task index | Application DB, later milestone |
+| Task status, delegated jobs, branch diffs, canvas items, calendar items | Application DB (`chat`, `agent_run`, `repo_change`, `design_item`, `schedule_item`), written by the agent for the web client (ADR 0012) |
+| Hat settings, per-app permissions, share links | Application DB (`hat_setting`, `connection_setting`, `share_link`) (ADR 0012) |
+| Clara's browser: address, steps, latest frame | Application DB (`computer_session`) (ADR 0013) |
 | Artifact registry (versions, inspection, owner) | Application DB (`artifact`) |
 | Artifact bytes | Private Vercel Blob; `artifact_content` table in local development (ADR 0008) |
 | Paired devices, pairing codes, bridge operations and results | Application DB (`bridge_device`, `bridge_pairing`, `bridge_nonce`, `bridge_operation`); grants stay on the device (ADR 0011) |
@@ -161,7 +166,7 @@ Changing a model never requires changing tools, skills or the app.
 | --- | --- |
 | eve sandbox per session (bash, files) | Available now (just-bash locally, Docker if running, Vercel Sandbox when deployed) |
 | GitHub cloud workspace (clone, branch, PR) | Available: repo tools in the session sandbox, the user's GitHub account, approvals on push and PR |
-| Browser automation | Milestone 4 |
+| Browser automation | Available: the `operator` specialist's `computer` tool in its own sandbox, on Vercel Sandbox or Docker (ADR 0013) |
 | Local bridge | `clara-bridge` CLI on the person's computer, outbound-only, signed requests, grants enforced on the device; Clara reaches it through `local_*` workflow tools (ADR 0011) |
 
 The developer capability set is defined once; cloud and local environments are adapters behind it.
@@ -182,7 +187,9 @@ agent/
   skills/                  root skills
   subagents/<name>/        agent.ts, instructions.md, tools/, skills/
   channels/eve.ts          HTTP channel + auth
-apps/web/                  Next.js web client (sign-in, chat, chat list, files, API keys, GitHub)
+  channels/runs.ts         run controls and browser takeover for the web client (ADR 0012, 0013)
+  schedules/due-work.ts    starts the work a person scheduled
+apps/web/                  Next.js web client (tasks, work views, agents, workspace, connections, schedules, settings)
 shared/                    code used by both: auth, crypto, db schema, key store, providers, models, artifacts
 drizzle/                   SQL migrations
 evals/                     eve evals (agent behaviour)
