@@ -53,6 +53,11 @@ execution environments. Real deliverables.**
   service's tools on demand, and loads procedures such as inbox triage, meeting prep and workspace
   research as skills. Reading and drafting run on their own; sending, posting, booking, editing,
   sharing and deleting wait for your approval.
+- **Memory, projects and autonomy:** Clara remembers your lasting preferences and facts between
+  chats (and marks her own guesses as assumptions), never stores secrets, and shows everything in
+  Settings → Memory, where you can edit or forget it. Projects group related chats and give each one
+  the project's instructions and memory. Settings → Autonomy lets you make her ask before commands
+  or before every change; external actions always wait for you.
 - **Recovery:** every failed specialist result says what kind of failure it was and whether a retry can
   help; each assignment may run at most twice per session.
 
