@@ -55,3 +55,43 @@ A setup may report `eve link` as a prerequisite; run it, then retry the continua
 ## Validate the change
 
 Run the validation the task requests. When it does not establish the behavior you changed, run the narrowest relevant check.
+
+# Clara engineering conventions
+
+Read `ARCHITECTURE.md` before changing anything under `agent/`. Product intent lives in `PRODUCT_SPEC.md`.
+
+## Code
+
+- TypeScript strict. No `any` unless a comment explains why.
+- Keep policy logic (budgets, permissions, dependency graphs) as pure functions in `agent/lib/` with
+  unit tests in `tests/`. Tools and hooks stay thin and call into `lib/`.
+- Instructions are never a security boundary. Any rule that matters is enforced in code.
+- No mock implementations silently replacing real behaviour. No hardcoded credentials. No credentials
+  shared across users.
+- No second execution engine or hidden background worker outside eve.
+
+## Agents
+
+- Clara (root) is the only agent that spawns work, and only through `agent/tools/delegate.ts`.
+- Every specialist under `agent/subagents/` sets `tool: false`, `defaultTools: false`, a
+  `limits.sessionUsage` ceiling, and only the tool files it needs. Register its toolset in
+  `SPECIALISTS` (`agent/lib/contracts.ts`).
+- A new specialist must show expertise or execution value an existing one or a dynamic `specialist`
+  can't provide (see PRODUCT_SPEC §4.3).
+
+## Git
+
+- Branch from `main`; never commit straight to `main`.
+- One focused commit per feature or logical task, short one-line messages (`feat: ...`, `fix: ...`,
+  `docs: ...`, `test: ...`, `chore: ...`).
+- Commits are authored by the project owner's Git identity; no AI author or co-author trailers.
+
+## Checks before a PR
+
+```sh
+npm run typecheck
+npm test
+npm run build
+```
+
+Run `npm run eval` for changes to instructions, skills, tools or subagents (needs model credentials).
