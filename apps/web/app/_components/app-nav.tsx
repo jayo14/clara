@@ -13,6 +13,9 @@ export function AppNav() {
       <Link className="hover:text-foreground" href="/chats">
         Chats
       </Link>
+      <Link className="hover:text-foreground" href="/projects">
+        Projects
+      </Link>
       <Link className="hover:text-foreground" href="/artifacts">
         Files
       </Link>
