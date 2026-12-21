@@ -17,7 +17,9 @@
     "dev:web": "next dev apps/web",
     "build:web": "next build apps/web",
     "dev:eve": "eve dev",
-    "dev:all": "vercel dev --local"
+    "dev:all": "vercel dev --local",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.126",
