@@ -207,4 +207,76 @@ export const memoryItem = pgTable(
   ],
 );
 
-export const schema = { user, session, account, verification, providerKey, userSettings, chat, artifact, artifactContent, project, memoryItem };
+/** One-time codes a signed-in person creates to pair a local bridge (ADR 0011). Stored hashed. */
+export const bridgePairing = pgTable("bridge_pairing", {
+  codeHash: text("code_hash").primaryKey(),
+  ownerId: text("owner_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A paired computer. It proves itself by signing each request with its own Ed25519 key. */
+export const bridgeDevice = pgTable(
+  "bridge_device",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    platform: text("platform").notNull().default("unknown"),
+    publicKey: text("public_key").notNull(),
+    /** What the device last reported it grants (folder names, never paths). The device stays the authority. */
+    grants: jsonb("grants").$type<{ roots: { name: string; write: boolean; git: boolean; gitPush: boolean; commands: string[][] }[] }>().notNull().default({ roots: [] }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [index("bridge_device_owner_idx").on(t.ownerId)],
+);
+
+/** Nonces of signed bridge requests, kept until their signature would expire anyway. */
+export const bridgeNonce = pgTable(
+  "bridge_nonce",
+  {
+    deviceId: text("device_id")
+      .notNull()
+      .references(() => bridgeDevice.id, { onDelete: "cascade" }),
+    nonce: text("nonce").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.deviceId, t.nonce] })],
+);
+
+/** One operation Clara asked a device to run, and its result. One row per tool call. */
+export const bridgeOperation = pgTable(
+  "bridge_operation",
+  {
+    id: text("id").primaryKey(),
+    deviceId: text("device_id")
+      .notNull()
+      .references(() => bridgeDevice.id, { onDelete: "cascade" }),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    sessionId: text("session_id").notNull(),
+    callId: text("call_id").notNull(),
+    op: text("op").notNull(),
+    input: jsonb("input").notNull(),
+    status: text("status").$type<"pending" | "claimed" | "done" | "expired">().notNull().default("pending"),
+    result: jsonb("result"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    uniqueIndex("bridge_operation_call_idx").on(t.sessionId, t.callId),
+    index("bridge_operation_device_idx").on(t.deviceId, t.status, t.createdAt),
+  ],
+);
+
+export const schema = { user, session, account, verification, providerKey, userSettings, chat, artifact, artifactContent, project, memoryItem, bridgePairing, bridgeDevice, bridgeNonce, bridgeOperation };
