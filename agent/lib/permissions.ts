@@ -26,6 +26,9 @@ const TOOL_TIERS: Record<string, Tier> = {
   // Artifacts are stored privately for the user; nothing leaves Clara.
   publish_artifact: "write",
   capabilities: "read",
+  // Long-term memory: the user's own store, bound to them by eve's memory scope (ADR 0010).
+  memory__remember: "write",
+  memory__forget: "write",
 };
 
 /** Tools Clara doesn't know are treated as external until they declare their own approval. */
