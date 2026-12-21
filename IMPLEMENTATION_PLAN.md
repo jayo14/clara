@@ -32,7 +32,7 @@ researcher and returns a verified, structured result; policy unit tests pass.
 **Needs from John:** link a Vercel project (`eve link`) or set `AI_GATEWAY_API_KEY` so the agent and
 evals can call models.
 
-## Milestone 2 — Web client, sign-in, BYOK and autonomous execution (in progress)
+## Milestone 2 — Web client, sign-in, BYOK and autonomous execution (built; live evals pending model credentials)
 
 Scope changed 2026-12-21: the web client and bring-your-own-key moved here from milestone 4 at John's request.
 
