@@ -21,7 +21,7 @@ export default async function ProjectPage({ params }: { readonly params: Promise
       <AppNav />
       <div className="flex items-center justify-between gap-4">
         <h1 className="truncate font-semibold text-2xl">{project.name}</h1>
-        <Link className="shrink-0 text-sm underline underline-offset-4" href={`/s?project=${encodeURIComponent(project.id)}`}>
+        <Link className="shrink-0 text-sm underline underline-offset-4" href={`/?project=${encodeURIComponent(project.id)}`}>
           New chat in project
         </Link>
       </div>
