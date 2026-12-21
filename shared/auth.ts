@@ -27,6 +27,8 @@ export function authEnvFromProcess(env: NodeJS.ProcessEnv = process.env): AuthEn
   return { secret, baseURL, github };
 }
 
+export const GITHUB_SCOPES = ["read:user", "user:email", "repo"] as const;
+
 export function createAuth(db: Db, env: AuthEnv, extra: Pick<BetterAuthOptions, "plugins"> = {}) {
   return betterAuth({
     appName: "Clara",
@@ -34,7 +36,10 @@ export function createAuth(db: Db, env: AuthEnv, extra: Pick<BetterAuthOptions, 
     baseURL: env.baseURL,
     database: drizzleAdapter(db, { provider: "pg", schema: { user, session, account, verification } }),
     emailAndPassword: { enabled: true, minPasswordLength: 10 },
-    socialProviders: env.github ? { github: env.github } : undefined,
+    // `repo` lets Clara clone, push branches and open pull requests as this person (milestone 5).
+    socialProviders: env.github ? { github: { ...env.github, scope: [...GITHUB_SCOPES] } } : undefined,
+    // OAuth tokens are encrypted at rest with BETTER_AUTH_SECRET.
+    account: { encryptOAuthTokens: true },
     session: {
       expiresIn: 60 * 60 * 24 * 14,
       updateAge: 60 * 60 * 24,

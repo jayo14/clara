@@ -10,6 +10,7 @@ import type {
   EveToolPart,
 } from "eve/react";
 import { signInEnding } from "eve/events";
+import { ArtifactCard, artifactFromOutput } from "./artifact-card";
 import { PlanCard, planFrom } from "./plan-card";
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -99,7 +100,10 @@ function blocksOf(parts: readonly EveMessagePart[], asks: Asks): (EveMessagePart
     if (part.type === "tool" && part.kind === "control") continue;
     const isStep =
       part.type === "reasoning" ||
-      (part.type === "tool" && part.name !== "plan_update" && asks.questionsFor(part.callId).length === 0);
+      (part.type === "tool" &&
+        part.name !== "plan_update" &&
+        !(part.name === "publish_artifact" && artifactFromOutput(part.output)) &&
+        asks.questionsFor(part.callId).length === 0);
     const last = blocks.at(-1);
     if (!isStep) blocks.push(part);
     else if (Array.isArray(last)) last.push(part as Step);
@@ -128,6 +132,10 @@ function AgentMessagePart({ asks, part }: { readonly asks: Asks; readonly part: 
             ? String((part.output as { error: unknown }).error)
             : part.error?.message;
         return plan ? <PlanCard error={rejected} plan={plan} /> : null;
+      }
+      if (part.name === "publish_artifact") {
+        const artifact = artifactFromOutput(part.output);
+        if (artifact) return <ArtifactCard artifact={artifact} />;
       }
       return (
         <div className="space-y-4">

@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, customType, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /*
  * Clara's application database. eve owns sessions, messages and execution state;
@@ -114,4 +114,47 @@ export const chat = pgTable(
   (t) => [index("chat_owner_idx").on(t.ownerId, t.updatedAt)],
 );
 
-export const schema = { user, session, account, verification, providerKey, userSettings, chat };
+/**
+ * A delivered file. Each (session, name) pair has numbered versions; the bytes live in Vercel Blob
+ * (private) or, in local development, in `artifact_content`. `inspection` is what trusted code
+ * found when it opened the file, never what the agent claimed.
+ */
+export const artifact = pgTable(
+  "artifact",
+  {
+    id: text("id").primaryKey(),
+    /** The signed-in web user the run belongs to. Null for local runs with no user; never served. */
+    ownerId: text("owner_id").references(() => user.id, { onDelete: "cascade" }),
+    sessionId: text("session_id").notNull(),
+    name: text("name").notNull(),
+    format: text("format").notNull(),
+    mediaType: text("media_type").notNull(),
+    size: integer("size").notNull(),
+    sha256: text("sha256").notNull(),
+    version: integer("version").notNull(),
+    storage: text("storage").notNull(),
+    storageKey: text("storage_key").notNull(),
+    inspection: jsonb("inspection").notNull(),
+    warnings: jsonb("warnings").$type<string[]>().notNull().default([]),
+    sourcePath: text("source_path"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("artifact_session_name_version_idx").on(t.sessionId, t.name, t.version),
+    index("artifact_owner_idx").on(t.ownerId, t.createdAt),
+  ],
+);
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (v) => new Uint8Array(v),
+});
+
+/** Local-development storage for artifact bytes when Vercel Blob isn't configured. */
+export const artifactContent = pgTable("artifact_content", {
+  storageKey: text("storage_key").primaryKey(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const schema = { user, session, account, verification, providerKey, userSettings, chat, artifact, artifactContent };

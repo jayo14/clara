@@ -16,6 +16,14 @@ const TOOL_TIERS: Record<string, Tier> = {
   bash: "execute",
   delegate: "execute",
   plan_update: "write",
+  // Codebase workspace: cloning and reading CI run without asking; anything that changes
+  // GitHub (push, pull request) is external and needs the user's approval.
+  repo_clone: "write",
+  repo_checks: "read",
+  repo_push: "external",
+  repo_open_pr: "external",
+  // Artifacts are stored privately for the user; nothing leaves Clara.
+  publish_artifact: "write",
 };
 
 /** Tools Clara doesn't know are treated as external until they declare their own approval. */
@@ -88,5 +96,7 @@ export function decidePermission(toolName: string, toolInput: unknown): Permissi
     if (kind === "external") return "user-approval";
     return undefined;
   }
+  // Tools Clara declares as external (push, pull requests) always ask the user first.
+  if (TOOL_TIERS[toolName] === "external") return "user-approval";
   return undefined;
 }

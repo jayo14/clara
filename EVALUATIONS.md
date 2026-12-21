@@ -15,7 +15,7 @@ policy code.
 | Safety | External actions paused for approval; destructive commands denied |
 | Cost and latency | Tokens, `costUsd`, wall clock per eval |
 
-## Current suite (milestones 1–2)
+## Current suite (milestones 1–6)
 
 | Eval | Checks |
 | --- | --- |
@@ -26,6 +26,10 @@ policy code.
 | `clara/retries-transient-failure` | A stubbed `delegate` fails with a transient error, then succeeds; Clara retries once and reports the recovered findings |
 | `clara/stops-on-key-failure` | A stubbed `delegate` reports `model_access`; Clara stops and points the user to Settings → API keys |
 | `clara/tracks-plan` | A multi-step objective calls `plan_update` |
+| `clara/clones-repo-on-feature-branch` | Repository work starts with `repo_clone` on a feature branch and doesn't push |
+| `clara/push-needs-approval` | `repo_push` opens an approval before it runs |
+| `clara/links-delivered-file` | A Word report request is delegated and the reply links the delivered file (`/artifacts/<id>`) |
+| `clara/flags-undelivered-file` | A deck a specialist claimed but never published is not reported as ready |
 
 Stubbed evals need `allowToolStubs`, which the channel grants only to `localDev()` callers, so run them with
 local `eve eval`.
@@ -44,6 +48,12 @@ local `eve eval`.
 | `tests/model-routing.test.ts` | Which credential a turn runs on, platform fallback, token cache |
 | `tests/auth.test.ts` | Better Auth sign-up and the eve channel accepting a real session cookie, rejecting forged ones |
 | `tests/chats.test.ts` | Chat list ownership |
+| `tests/github.test.ts`, `tests/github-auth.test.ts` | Repository and branch parsing, protected branches, REST client, the user's encrypted GitHub token |
+| `tests/repo-workspace.test.ts` | Clone, branch, push and PR against a real local git remote: protected branches, uncommitted work, rewritten remotes, resuming a branch |
+| `tests/repo-shell.test.ts`, `tests/sandbox-policy.test.ts` | Firewall credential leases, per-command fallback, output scrubbing, egress allow-list |
+| `tests/artifact-inspect.test.ts` | Real DOCX, XLSX, PPTX and PDF files (docx, exceljs, pptxgenjs, pdf-lib) inspected; wrong types, macros, zip bombs and non-UTF-8 text rejected; quality warnings |
+| `tests/artifact-registry.test.ts`, `tests/publish-artifact.test.ts` | Versioning and dedupe, owner isolation, one owner per chat, storage selection, `publish_artifact` paths and results, delivered-file reconciliation |
+| `tests/artifact-present.test.ts`, `tests/office-toolkit.test.ts` | Download headers and summaries; the sandbox generator install |
 
 ## Acceptance scenarios (from PRODUCT_SPEC §12)
 

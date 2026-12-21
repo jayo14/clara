@@ -17,7 +17,7 @@ execution environments. Real deliverables.**
 | [EVALUATIONS.md](EVALUATIONS.md) | Evals, unit tests and acceptance scenarios |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
 
-## What works today (milestones 1 and 2)
+## What works today (milestones 1, 2, 5 and 6)
 
 - **Clara (root agent):** identity and operating instructions, planning and verification skills,
   built-in sandbox tools (bash, files, web search/fetch).
@@ -37,6 +37,16 @@ execution environments. Real deliverables.**
 - **Bring your own key:** Settings → API keys takes a Vercel AI Gateway, Anthropic or OpenAI key,
   verifies it, encrypts it (AES-256-GCM) and runs Clara and every specialist on it. Keys never reach
   the model, the browser or logs.
+- **Codebase workspace:** connect GitHub in Settings and ask Clara to change a repository. She (or the
+  developer specialist) clones it into the sandbox on a feature branch, makes and tests the change,
+  commits as you, and, after your approval, pushes and opens a pull request, then reads CI. Default
+  and release branches are never pushed to, and force-pushes never happen.
+- **Artifacts:** ask for a report, spreadsheet, deck or PDF and the document-analyst builds a real
+  DOCX, XLSX, PPTX or PDF (or CSV/Markdown) in its sandbox and delivers it with `publish_artifact`.
+  Clara opens every file in trusted code before storing it (a Markdown outline named `.pptx` is
+  refused), returns what it found so the agent can fix problems, and keeps numbered versions. Files
+  show up as cards in the chat and under **Files**, with previews (document outline, sheet grids,
+  slide cards, the PDF itself) and owner-only downloads. Storage is private Vercel Blob.
 - **Recovery:** every failed specialist result says what kind of failure it was and whether a retry can
   help; each assignment may run at most twice per session.
 
@@ -51,7 +61,7 @@ Requires Node.js 24+ and Postgres (for example Neon from the Vercel Marketplace)
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in DATABASE_URL, BETTER_AUTH_SECRET, CLARA_KEY_ENCRYPTION_KEY
+cp .env.example .env.local   # fill in DATABASE_URL, BETTER_AUTH_SECRET, CLARA_KEY_ENCRYPTION_KEY (and BLOB_READ_WRITE_TOKEN on Vercel)
 npm run db:migrate
 npm run dev:all              # web app and agent together (Vercel CLI); or dev:web + dev:eve
 ```
@@ -81,6 +91,8 @@ agent/
   lib/                   contracts, policy, permissions, ledger, failures, plan, models, web auth
   tools/delegate.ts      the only way to spawn agents
   tools/plan_update.ts   the plan the web client shows
+  tools/repo_*.ts        clone, push, pull request, CI checks on GitHub
+  sandbox.ts             sandbox with an egress allow-list
   hooks/                 delegation ledger
   skills/                objective-planning, deliverable-verification
   subagents/             developer, researcher, document-analyst, specialist

@@ -1,7 +1,7 @@
 import type { ToolStubOutcome } from "eve/evals";
 
 /** A `delegate` output with one result, shaped like agent/tools/delegate.ts returns it. */
-export function delegateOutcome(result: Record<string, unknown>): ToolStubOutcome {
+export function delegateOutcome(result: Record<string, unknown>, extra: Record<string, unknown> = {}): ToolStubOutcome {
   return {
     response: {
       ok: true,
@@ -24,6 +24,7 @@ export function delegateOutcome(result: Record<string, unknown>): ToolStubOutcom
         },
       ],
       note: "Verify these results before relying on them.",
+      ...extra,
     },
   };
 }
