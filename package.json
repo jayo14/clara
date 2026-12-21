@@ -20,6 +20,8 @@
     "dev:all": "vercel dev --local"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.126",
+    "@ai-sdk/openai": "^4.0.142",
     "@shadcn/react": "^0.3.1",
     "@shikijs/core": "^4.6.0",
     "@shikijs/engine-javascript": "^4.6.0",
@@ -31,12 +33,15 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@vercel/connect": "2.9.2",
     "ai": "^7.1.4",
+    "better-auth": "^1.7.31",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
     "eve": "^1.21.0",
     "lucide-react": "^1.84.0",
     "nanoid": "^6.0.2",
     "next": "^16.5.1",
+    "postgres": "^4.3.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -49,9 +54,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
