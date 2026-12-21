@@ -1,12 +1,10 @@
-import { getDb } from "../../../shared/db/client";
-import { getProject } from "../../../shared/projects";
 import { AgentChat } from "@/app/_components/agent-chat";
-import { needsApiKey, requireUser } from "@/lib/server";
+import { type HomeQuery, loadHome } from "@/lib/home";
+import { initials, pageContext } from "@/lib/page";
+import { needsApiKey } from "@/lib/server";
 
-export default async function Page({ searchParams }: { readonly searchParams: Promise<{ readonly project?: string | string[] }> }) {
-  const user = await requireUser();
-  const { project: requested } = await searchParams;
-  // Only one of the person's own projects; anything else starts an ordinary chat.
-  const project = typeof requested === "string" ? await getProject(await getDb(), user.userId, requested) : null;
-  return <AgentChat needsKey={await needsApiKey(user.userId)} project={project ? { id: project.id, name: project.name } : undefined} />;
+export default async function HomePage({ searchParams }: { readonly searchParams: Promise<HomeQuery> }) {
+  const { user } = await pageContext();
+  const [home, needsKey] = await Promise.all([loadHome(await searchParams), needsApiKey(user.userId)]);
+  return <AgentChat home={home} needsKey={needsKey} person={{ name: user.name, initials: initials(user.name) }} />;
 }

@@ -1,7 +1,7 @@
 "use server";
 
-import { recordChat, touchChat } from "../../../shared/chats";
-import { getDb } from "../../../shared/db/client";
+import { recordChat, touchChat } from "@shared/chats";
+import { getDb } from "@shared/db/client";
 import { requireUser } from "@/lib/server";
 
 export async function recordChatAction(sessionId: string, firstMessage: string, projectId?: string): Promise<void> {
