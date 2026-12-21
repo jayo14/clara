@@ -25,8 +25,6 @@ export interface Connector {
   connectEnv: string;
 }
 
-export const GOOGLE_BASE_SCOPES = ["openid", "email", "profile"] as const;
-
 export const CONNECTORS: Record<ConnectorId, Connector> = {
   gmail: {
     id: "gmail",
@@ -115,9 +113,9 @@ export function connectorSetup(c: Connector, env: SetupEnv): ConnectorSetup {
   return { mode: "unavailable", reason: `No Vercel Connect connector is set for ${c.title} (${c.connectEnv}).` };
 }
 
-/** Every Google scope a set of connectors needs, base scopes first. */
+/** Every Google scope a set of connectors needs (Better Auth adds openid, email and profile). */
 export function googleScopesFor(ids: readonly ConnectorId[]): string[] {
-  const out = new Set<string>(GOOGLE_BASE_SCOPES);
+  const out = new Set<string>();
   for (const id of ids) {
     const a = CONNECTORS[id].auth;
     if (a.kind === "google") for (const s of a.scopes) out.add(s);

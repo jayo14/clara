@@ -23,7 +23,7 @@ describe("connector catalog", () => {
     const scopes = googleScopesFor(["gmail"]);
     expect(scopes).toContain("https://www.googleapis.com/auth/gmail.compose");
     expect(scopes.some((s) => s.includes("drive"))).toBe(false);
-    expect(scopes.slice(0, 3)).toEqual(["openid", "email", "profile"]);
+    expect(scopes).toHaveLength(2);
     expect(scopesCover(scopes, CONNECTORS.gmail)).toBe(true);
     expect(scopesCover(scopes, CONNECTORS.drive)).toBe(false);
     expect(scopesCover(scopes, CONNECTORS.notion)).toBe(false);
