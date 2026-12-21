@@ -31,6 +31,9 @@ export function AppNav() {
       <Link className="hover:text-foreground" href="/settings/connections">
         Connections
       </Link>
+      <Link className="hover:text-foreground" href="/settings/devices">
+        Devices
+      </Link>
       <Link className="hover:text-foreground" href="/settings/github">
         GitHub
       </Link>
