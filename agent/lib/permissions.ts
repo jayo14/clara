@@ -15,6 +15,7 @@ const TOOL_TIERS: Record<string, Tier> = {
   edit_file: "write",
   bash: "execute",
   delegate: "execute",
+  plan_update: "write",
 };
 
 /** Tools Clara doesn't know are treated as external until they declare their own approval. */

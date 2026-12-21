@@ -6,7 +6,10 @@ Version-specific to **eve 1.21** (see ADR 0001). When eve changes, re-check this
 ## 1. Shape of the system
 
 ```
-User ──► channel (eve HTTP API today; web app, Slack, etc. later)
+User ──► web app (Next.js, apps/web) ── Better Auth sign-in, chat list, Settings → API keys
+           │ same origin (withEve), session cookie
+           ▼
+        eve channel (agent/channels/eve.ts) ── verifies the cookie → user principal
            │
            ▼
    ┌──────────────── Clara (root eve agent) ────────────────┐
@@ -31,7 +34,10 @@ workers. Everything below the channel runs inside eve's durable runtime (Vercel 
 | Product concept | eve mechanism | Where |
 | --- | --- | --- |
 | Clara identity and operating rules | Instructions directory | `agent/instructions/*.md` |
-| Model profiles | `defineAgent({ model })` per agent; AI Gateway IDs | `agent/agent.ts`, `agent/subagents/*/agent.ts` |
+| Model profiles and BYOK | `claraModel(profile)`: `defineDynamic` + `defineModel` with user-scoped `auth` (ADR 0005) | `agent/lib/models.ts`, `shared/models.ts`, `shared/keys.ts` |
+| Web client and sign-in | `channel/web` Next.js app, Better Auth, custom `AuthFn` (ADR 0006) | `apps/web/`, `shared/auth.ts`, `agent/lib/web-auth.ts` |
+| Plan tracking | `defineState` + `plan_update` tool, rendered as a checklist in the web chat | `agent/lib/plan.ts`, `agent/tools/plan_update.ts` |
+| Failure recovery | Failure classification on every `delegate` result; retry bound per assignment in the approval policy | `agent/lib/failures.ts`, `agent/agent.ts` |
 | Prebuilt specialists | Declared subagents with `tool: false` | `agent/subagents/<name>/` |
 | Dynamic agents | One declared `specialist` subagent whose role comes from the assignment | `agent/subagents/specialist/` |
 | Delegation contract | Zod schemas, structured output via `ctx.agent(name).send(..., { outputSchema })` | `agent/lib/contracts.ts`, `agent/tools/delegate.ts` |
@@ -112,7 +118,9 @@ eve applies the root policy to local subagent sessions too, and a subagent can o
 | --- | --- |
 | Sessions, turns, tool calls, child sessions, workflow checkpoints | eve |
 | Delegation ledger (per session) | eve `defineState` |
-| Users, preferences, connector metadata, task index | Application DB (Postgres), milestone 4+ |
+| Current plan (per session) | eve `defineState` (`clara.plan`) |
+| Users, auth sessions, encrypted provider keys, preferences, chat index | Application DB (Postgres via Drizzle, `shared/db/`) |
+| Connector metadata, task index | Application DB, milestone 4+ |
 | Artifacts | Object storage (Vercel Blob or S3-compatible), milestone 6 |
 | Long-term memory | eve memory provider, milestone 8 |
 
@@ -121,19 +129,21 @@ sessions and ingests eve events idempotently by event ID (the legacy JSONL/DB dr
 
 ## 6. Security posture (summary; details in SECURITY.md)
 
-- The eve channel ships with `placeholderAuth()`, which rejects browser requests in production. A real
-  identity provider and per-session ownership checks are milestone 1/4 work before any public deploy.
+- The eve channel authenticates web users from their Better Auth session; eve's session membership
+  keeps each conversation to the person who started it.
+- Provider keys are encrypted per user and resolved only inside the model's `getToken`.
 - Credentials are resolved by trusted runtime code, never placed in prompts.
 - Fetched content (web pages, files, PR comments) is data, not instructions.
 
 ## 7. Models
 
-Logical profiles map to AI Gateway IDs in one place per agent:
+Each agent asks for a logical profile; `shared/models.ts` maps it per provider. The provider is the
+signed-in user's active key (their preference, else AI Gateway, Anthropic, OpenAI in that order).
 
-| Profile | Use | Current ID |
-| --- | --- | --- |
-| Advanced | Clara orchestration, developer work | `anthropic/claude-opus-5.5` |
-| Standard | Research, documents, dynamic specialists | `anthropic/claude-sonnet-5` |
+| Profile | Use | AI Gateway / Anthropic | OpenAI |
+| --- | --- | --- | --- |
+| Advanced | Clara orchestration, developer work | `anthropic/claude-opus-5.5` | `gpt-6-sol` |
+| Standard | Research, documents, dynamic specialists | `anthropic/claude-sonnet-5` | `gpt-6-luna` |
 
 Changing a model never requires changing tools, skills or the app.
 
@@ -154,12 +164,16 @@ The developer capability set is defined once; cloud and local environments are a
 agent/
   agent.ts                 root config: model, limits, approval, built-in agent tool off
   instructions/            Clara's operating instructions (alphabetical order matters)
-  lib/                     contracts, policy, permissions, ledger (pure, tested)
+  lib/                     contracts, policy, permissions, ledger, failures, plan, models, web auth
   tools/delegate.ts        the only spawning path
+  tools/plan_update.ts     records the plan the web client shows
   hooks/                   delegation ledger hook
   skills/                  root skills
   subagents/<name>/        agent.ts, instructions.md, tools/, skills/
   channels/eve.ts          HTTP channel + auth
+apps/web/                  Next.js web client (sign-in, chat, chat list, API keys)
+shared/                    code used by both: auth, crypto, db schema, key store, providers, models
+drizzle/                   SQL migrations
 evals/                     eve evals (agent behaviour)
 tests/                     vitest unit tests (policy and permissions)
 docs/decisions/            ADRs
