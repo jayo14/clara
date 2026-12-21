@@ -23,19 +23,19 @@ export const ASK_BEFORE: Record<AutonomyLevel, readonly Tier[]> = {
 const EXEMPT = new Set(["plan_update", "capabilities", "delegate", "publish_artifact", "memory__remember", "memory__forget", "memory__search"]);
 
 /** The tier autonomy settings judge a call by. Connector drafts count as writes. */
-export function autonomyTier(toolName: string): Tier {
+export function autonomyTier(toolName: string, toolInput?: unknown): Tier {
   if (connectorOfTool(toolName)) {
     const t = connectorToolTier(toolName);
     return t === "draft" ? "write" : t;
   }
-  return toolTier(toolName);
+  return toolTier(toolName, toolInput);
 }
 
 /** Tightens `base` (the default policy's decision) by the user's autonomy level. */
-export function applyAutonomy(base: PermissionDecision, toolName: string, level: AutonomyLevel): PermissionDecision {
+export function applyAutonomy(base: PermissionDecision, toolName: string, level: AutonomyLevel, toolInput?: unknown): PermissionDecision {
   if (base !== undefined) return base;
   if (EXEMPT.has(toolName)) return undefined;
-  return ASK_BEFORE[level].includes(autonomyTier(toolName)) ? "user-approval" : undefined;
+  return ASK_BEFORE[level].includes(autonomyTier(toolName, toolInput)) ? "user-approval" : undefined;
 }
 
 const CACHE_MS = 10_000;

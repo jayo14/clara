@@ -1,12 +1,13 @@
 import type { AuthFn } from "eve/channels/auth";
 import type { ClaraAuth } from "../../shared/auth";
+import { WEB_AUTHENTICATOR } from "./principal";
 
 /**
  * eve channel auth for the Clara web app: accepts the Better Auth session cookie and maps
  * the signed-in person to a `user` principal, so per-user API keys and session ownership
  * apply. Returns null (skip) when there is no valid session.
  */
-export const WEB_AUTHENTICATOR = "clara-web";
+export { WEB_AUTHENTICATOR };
 
 export function webSessionAuth(getAuth: () => Promise<ClaraAuth>): AuthFn<Request> {
   return async (request) => {

@@ -47,6 +47,7 @@ workers. Everything below the channel runs inside eve's durable runtime (Vercel 
 | Skills | Markdown `SKILL.md` per agent | `agent/skills/`, `agent/subagents/*/skills/` |
 | Durable tasks | eve sessions, turns and workflow tools | runtime |
 | Execution environments | eve sandbox (Vercel Sandbox in prod, Docker or just-bash locally) with an egress allow-list | `agent/sandbox.ts`, `agent/subagents/*/sandbox.ts`, `agent/lib/sandbox-policy.ts` |
+| Local workspace | `local_*` workflow tools wait on an eve hook while the person's `clara-bridge` runs the operation under its own grants (ADR 0011) | `agent/tools/local_*.ts`, `agent/lib/local-run.ts`, `agent/channels/bridge.ts`, `shared/bridge/`, `apps/bridge/` |
 | Codebase workspace | `repo_clone` / `repo_push` / `repo_open_pr` / `repo_checks` on the user's GitHub account (ADR 0007) | `agent/tools/repo_*.ts`, `agent/lib/repo-workspace.ts`, `agent/lib/repo-shell.ts`, `shared/github.ts` |
 | Connectors | eve connections (MCP / OAuth via Vercel Connect) | `agent/connections/` (milestone 5) |
 | Long-term memory | eve memory slot with Clara's own provider, scoped to the web user (ADR 0010) | `agent/memory/memory.ts`, `agent/lib/memory.ts`, `shared/memory/` |
@@ -128,6 +129,7 @@ eve applies the root policy to local subagent sessions too, and a subagent can o
 | Task index | Application DB, later milestone |
 | Artifact registry (versions, inspection, owner) | Application DB (`artifact`) |
 | Artifact bytes | Private Vercel Blob; `artifact_content` table in local development (ADR 0008) |
+| Paired devices, pairing codes, bridge operations and results | Application DB (`bridge_device`, `bridge_pairing`, `bridge_nonce`, `bridge_operation`); grants stay on the device (ADR 0011) |
 | Long-term memory, projects, autonomy level | Application DB (`memory_item`, `project`, `chat.project_id`, `user_settings.autonomy`), read by the eve memory provider (ADR 0010) |
 
 Clara never keeps a second copy of execution state. The product database stores references to eve
@@ -160,7 +162,7 @@ Changing a model never requires changing tools, skills or the app.
 | eve sandbox per session (bash, files) | Available now (just-bash locally, Docker if running, Vercel Sandbox when deployed) |
 | GitHub cloud workspace (clone, branch, PR) | Available: repo tools in the session sandbox, the user's GitHub account, approvals on push and PR |
 | Browser automation | Milestone 4 |
-| Local bridge | Milestone 9; a separate signed desktop app that exposes individually granted operations, never a raw shell |
+| Local bridge | `clara-bridge` CLI on the person's computer, outbound-only, signed requests, grants enforced on the device; Clara reaches it through `local_*` workflow tools (ADR 0011) |
 
 The developer capability set is defined once; cloud and local environments are adapters behind it.
 

@@ -117,6 +117,10 @@ Scope changed 2026-12-21: the web client and bring-your-own-key moved here from 
 ## Milestone 9 — Local execution bridge
 
 - Separate signed TypeScript desktop app; outbound connection; individually granted capabilities.
+- Done (ADR 0011): `clara-bridge` CLI (pair, grant, allow, revoke, status, start) with an on-device
+  policy; signed, nonce-checked bridge routes; `local_devices`, `local_files`, `local_write`,
+  `local_run` and `local_git` workflow tools; Settings → Devices. Next: signed installers, the
+  developer specialist on the local adapter, a tray app, and rate limits on pairing.
 
 ## Milestone 10 — Expansion and hardening
 

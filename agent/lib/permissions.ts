@@ -30,11 +30,28 @@ const TOOL_TIERS: Record<string, Tier> = {
   memory__remember: "write",
   memory__forget: "write",
   memory__search: "read",
+  // Local bridge (ADR 0011): the device enforces the person's grants; these tiers drive approvals
+  // and autonomy on top. local_git is tiered per action below.
+  local_devices: "read",
+  local_files: "read",
+  local_write: "write",
+  local_run: "execute",
+  local_git: "write",
 };
 
 /** Tools Clara doesn't know are treated as external until they declare their own approval. */
-export function toolTier(toolName: string): Tier {
+export function toolTier(toolName: string, toolInput?: unknown): Tier {
+  if (toolName === "local_git") return localGitTier(toolInput);
   return TOOL_TIERS[toolName] ?? "external";
+}
+
+/** status, diff and log read; branch and commit write; push leaves the computer. */
+export function localGitTier(toolInput: unknown): Tier {
+  const action = toolInput && typeof toolInput === "object" && "action" in toolInput ? (toolInput as { action: unknown }).action : undefined;
+  if (action === "status" || action === "diff" || action === "log") return "read";
+  if (action === "branch" || action === "commit") return "write";
+  // push, or input still streaming: treat as the most sensitive case.
+  return "external";
 }
 
 export type CommandClass = "local" | "external" | "destructive";
@@ -104,6 +121,7 @@ export function decidePermission(toolName: string, toolInput: unknown): Permissi
   }
   // Tools Clara declares as external (push, pull requests) always ask the user first.
   if (TOOL_TIERS[toolName] === "external") return "user-approval";
+  if (toolName === "local_git" && localGitTier(toolInput) === "external") return "user-approval";
   // Connector tools: reads and drafts run; sending, posting, creating, changing, sharing and
   // anything unrecognised wait for the user, whichever agent or code path makes the call.
   if (connectorOfTool(toolName) && connectorToolTier(toolName) === "external") return "user-approval";
