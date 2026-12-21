@@ -96,6 +96,8 @@ export const userSettings = pgTable("user_settings", {
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
   preferredProvider: text("preferred_provider"),
+  /** autonomous | cautious | supervised (shared/autonomy.ts). Null means the default. */
+  autonomy: text("autonomy"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
