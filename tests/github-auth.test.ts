@@ -2,7 +2,7 @@ import { symmetricEncrypt } from "better-auth/crypto";
 import { describe, expect, it } from "vitest";
 import { createAuth } from "../shared/auth";
 import { account } from "../shared/db/schema";
-import { githubAccessFor } from "../shared/github-auth";
+import { githubAccessFor, githubConnection } from "../shared/github-auth";
 import { addUser, testDb } from "./helpers/db";
 
 const secret = "s".repeat(40);
@@ -35,5 +35,15 @@ describe("githubAccessFor", () => {
     });
     // Another user never gets it.
     expect(await githubAccessFor(auth, db, "u2")).toBeNull();
+  });
+
+  it("reports connection status without the token", async () => {
+    const db = await testDb();
+    await addUser(db, "u1");
+    expect(await githubConnection(db, "u1")).toEqual({ connected: false, canWrite: false, connectedAt: null });
+    await db.insert(account).values({ id: "a", accountId: "1", providerId: "github", userId: "u1", accessToken: "x", scope: "read:user" });
+    const status = await githubConnection(db, "u1");
+    expect(status).toMatchObject({ connected: true, canWrite: false });
+    expect(JSON.stringify(status)).not.toContain('"x"');
   });
 });

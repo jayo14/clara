@@ -28,3 +28,20 @@ export async function githubAccessFor(auth: ClaraAuth, db: Db, userId: string): 
     .filter(Boolean);
   return { token: result.accessToken, scopes, canWrite: scopes.includes("repo") };
 }
+
+export interface GitHubConnection {
+  connected: boolean;
+  canWrite: boolean;
+  connectedAt: string | null;
+}
+
+/** What Settings → GitHub shows. Metadata only, never the token. */
+export async function githubConnection(db: Db, userId: string): Promise<GitHubConnection> {
+  const [row] = await db
+    .select({ scope: account.scope, createdAt: account.createdAt })
+    .from(account)
+    .where(and(eq(account.userId, userId), eq(account.providerId, "github")));
+  if (!row) return { connected: false, canWrite: false, connectedAt: null };
+  const scopes = (row.scope ?? "").split(/[\s,]+/);
+  return { connected: true, canWrite: scopes.includes("repo"), connectedAt: row.createdAt.toISOString() };
+}
