@@ -1,6 +1,6 @@
 import { defineWorkflowTool, type WorkflowToolContext } from "eve/tools";
 import { sleep } from "eve/workflow";
-import { type DeliveredFile, reconcileDeliveries } from "../lib/artifacts";
+import { type DeliveredFile, reconcileDeliveries } from "../lib/deliveries";
 import { withFailure } from "../lib/failures";
 import {
   ChildResultSchema,
@@ -121,7 +121,7 @@ async function publishedSince(sessionId: string, sinceMs: number): Promise<Deliv
   const [{ getDb }, { artifactsForSession }, { toDelivered }] = await Promise.all([
     import("../../shared/db/client"),
     import("../../shared/artifacts/registry"),
-    import("../lib/artifacts"),
+    import("../lib/deliveries"),
   ]);
   // A second of slack for clock skew between the workflow step and the database.
   const rows = await artifactsForSession(await getDb(), sessionId, new Date(sinceMs - 1000));

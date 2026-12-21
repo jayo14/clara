@@ -52,7 +52,7 @@ describe("publish_artifact", () => {
 
 describe("reconcileDeliveries", () => {
   it("flags deliverables a specialist claimed but never published", async () => {
-    const { reconcileDeliveries } = await import("../agent/lib/artifacts");
+    const { reconcileDeliveries } = await import("../agent/lib/deliveries");
     const files = [
       { artifactId: "a1", name: "Q3 report.docx", version: 1, format: "docx", url: "/artifacts/a1", sourcePath: "outputs/q3.docx", warnings: [] },
     ];
