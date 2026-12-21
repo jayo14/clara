@@ -26,7 +26,12 @@ export async function recordChat(db: Db, ownerId: string, sessionId: string, fir
   await db
     .insert(chat)
     .values({ sessionId, ownerId, title: chatTitle(firstMessage), projectId: inProject })
-    .onConflictDoNothing({ target: chat.sessionId });
+    // The agent may have opened the row first (agent/hooks/task-record.ts). Name it once, never rename.
+    .onConflictDoUpdate({
+      target: chat.sessionId,
+      set: { title: chatTitle(firstMessage), projectId: inProject },
+      setWhere: and(eq(chat.ownerId, ownerId), eq(chat.title, "New conversation")),
+    });
 }
 
 export async function touchChat(db: Db, ownerId: string, sessionId: string): Promise<void> {
