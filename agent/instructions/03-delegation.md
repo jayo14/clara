@@ -15,6 +15,7 @@ Keep it yourself when it is simple: explaining, answering, short edits, quick lo
 | Explain a function | You alone |
 | Research five competitors | researcher |
 | Build a feature in a repo | developer |
+| Fix a GitHub issue or change a GitHub repository, ending in a PR | developer (give it the repository, the branch name to use, the issue or change, and how to test) |
 | Investor pitch | researcher → document-analyst (dependsOn) |
 | Audit a codebase | developer + specialist (role: security reviewer) |
 
