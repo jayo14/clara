@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, count, desc, eq, isNull, or } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { memoryItem, project } from "../db/schema";
 import {
@@ -161,11 +161,41 @@ export async function listMemories(db: Db, ownerId: string): Promise<MemoryRecor
   return rows.map(toRecord);
 }
 
-/** What applies to a chat: the owner's personal memory plus, in a project chat, that project's. */
-export async function recallMemories(db: Db, ownerId: string, projectId: string | null): Promise<MemoryRecord[]> {
-  const where = projectId
+/** How many memories apply to a chat, so recall can say when it shows only the newest. */
+export async function countApplicable(db: Db, ownerId: string, projectId: string | null): Promise<number> {
+  const [{ n }] = await db.select({ n: count() }).from(memoryItem).where(applicable(ownerId, projectId));
+  return n ?? 0;
+}
+
+function applicable(ownerId: string, projectId: string | null) {
+  return projectId
     ? and(eq(memoryItem.ownerId, ownerId), or(eq(memoryItem.scope, "personal"), eq(memoryItem.projectId, projectId)))
     : and(eq(memoryItem.ownerId, ownerId), eq(memoryItem.scope, "personal"));
-  const rows = await db.select().from(memoryItem).where(where).orderBy(desc(memoryItem.updatedAt)).limit(MEMORY_LIMITS.maxRecalled);
+}
+
+/**
+ * Finds the owner's applicable memories that contain every word of `query` (case-insensitive),
+ * newest first. Recall only shows the newest items; this reaches the rest.
+ */
+export async function searchMemories(db: Db, ownerId: string, projectId: string | null, query: string, limit = 20): Promise<MemoryRecord[]> {
+  const words = query
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => w.replace(/[%_\\]/g, ""))
+    .filter((w) => w.length > 0)
+    .slice(0, 8);
+  if (words.length === 0) return [];
+  const rows = await db
+    .select()
+    .from(memoryItem)
+    .where(and(applicable(ownerId, projectId), ...words.map((w) => ilike(memoryItem.content, `%${w}%`))))
+    .orderBy(desc(memoryItem.updatedAt))
+    .limit(Math.min(Math.max(limit, 1), 50));
+  return rows.map(toRecord);
+}
+
+/** What applies to a chat: the owner's personal memory plus, in a project chat, that project's. */
+export async function recallMemories(db: Db, ownerId: string, projectId: string | null): Promise<MemoryRecord[]> {
+  const rows = await db.select().from(memoryItem).where(applicable(ownerId, projectId)).orderBy(desc(memoryItem.updatedAt)).limit(MEMORY_LIMITS.maxRecalled);
   return rows.map(toRecord);
 }

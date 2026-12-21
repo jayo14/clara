@@ -11,5 +11,8 @@ export default defineMemory({
   // One store per database, not per deployment: the user's memory follows them across redeploys.
   namespace: "clara-memory-v1",
   provider: claraMemory(),
+  // Append changed recalls instead of rewriting earlier context: removing an earlier block breaks
+  // signed thinking on Anthropic models (eve memory docs, "Recall results").
+  supersede: "append",
   scope: (ctx) => memoryScopeFor(ctx.session.auth.current),
 });

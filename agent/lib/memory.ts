@@ -31,6 +31,8 @@ export function ownerOfScope(scope: MemoryScope): string {
 export interface MemoryBackend {
   projectForChat(ownerId: string, sessionId: string): Promise<ProjectSummary | null>;
   recall(ownerId: string, projectId: string | null): Promise<MemoryRecord[]>;
+  count(ownerId: string, projectId: string | null): Promise<number>;
+  search(ownerId: string, projectId: string | null, query: string): Promise<MemoryRecord[]>;
   remember(ownerId: string, input: RememberInput): Promise<RememberResult>;
   update(ownerId: string, id: string, patch: { content?: string; kind?: MemoryKind; source?: MemorySource }): Promise<RememberResult | null>;
   forget(ownerId: string, id: string): Promise<boolean>;
@@ -53,6 +55,14 @@ export function dbMemoryBackend(): MemoryBackend {
     async recall(ownerId, projectId) {
       const { db, store } = await deps();
       return store.recallMemories(db, ownerId, projectId);
+    },
+    async count(ownerId, projectId) {
+      const { db, store } = await deps();
+      return store.countApplicable(db, ownerId, projectId);
+    },
+    async search(ownerId, projectId, query) {
+      const { db, store } = await deps();
+      return store.searchMemories(db, ownerId, projectId, query);
     },
     async remember(ownerId, input) {
       const { db, store } = await deps();
@@ -89,11 +99,11 @@ export function claraMemory(backend: MemoryBackend = dbMemoryBackend()): MemoryP
       async "turn.started"(ctx) {
         const ownerId = ownerOfScope(ctx.memory.scope);
         const project = await backend.projectForChat(ownerId, ctx.session.id);
-        const items = await backend.recall(ownerId, project?.id ?? null);
+        const [items, total] = await Promise.all([backend.recall(ownerId, project?.id ?? null), backend.count(ownerId, project?.id ?? null)]);
         // Keyed: each turn replaces the earlier copy, so edits and deletions take effect.
         return {
           messages: [
-            { id: "clara-memory", content: formatRecall(items, project) },
+            { id: "clara-memory", content: formatRecall(items, project, total) },
             { id: "clara-project", content: formatProject(project) },
           ],
         };
@@ -128,6 +138,15 @@ export function claraMemory(backend: MemoryBackend = dbMemoryBackend()): MemoryP
               idempotencyKey: `${sessionId}:${toolCtx.callId}`,
             });
             return r.ok ? { saved: true, id: r.item.id, alreadyKnown: r.duplicate } : { saved: false, reason: r.reason };
+          },
+        }),
+        search: defineTool({
+          description: "Search all of the user's saved memories that apply to this chat for ones containing every given word. Use it when the memory block says it shows only the newest items.",
+          inputSchema: z.object({ query: z.string().min(1).max(200) }),
+          async execute({ query }) {
+            const project = await backend.projectForChat(ownerId, sessionId);
+            const found = await backend.search(ownerId, project?.id ?? null, query);
+            return { memories: found.map((m) => ({ id: m.id, kind: m.kind, scope: m.scope, content: m.content })) };
           },
         }),
         forget: defineTool({

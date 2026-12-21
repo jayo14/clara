@@ -29,6 +29,7 @@ const TOOL_TIERS: Record<string, Tier> = {
   // Long-term memory: the user's own store, bound to them by eve's memory scope (ADR 0010).
   memory__remember: "write",
   memory__forget: "write",
+  memory__search: "read",
 };
 
 /** Tools Clara doesn't know are treated as external until they declare their own approval. */

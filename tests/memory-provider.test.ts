@@ -12,6 +12,8 @@ function backendFor(db: Db): MemoryBackend {
   return {
     projectForChat: (o, s) => projectForChat(db, o, s),
     recall: (o, p) => store.recallMemories(db, o, p),
+    count: (o, p) => store.countApplicable(db, o, p),
+    search: (o, p, q) => store.searchMemories(db, o, p, q),
     remember: (o, i) => store.rememberMemory(db, o, i),
     update: (o, id, patch) => store.updateMemory(db, o, id, patch),
     forget: (o, id) => store.forgetMemory(db, o, id),
@@ -67,6 +69,18 @@ describe("Clara memory provider", { timeout: 20_000 }, () => {
     const row = (await store.listMemories(db, "ada"))[0];
     expect(row).toMatchObject({ source: "user-stated", sourceSessionId: "s1" });
   });
+
+  it("says when recall is truncated and finds older memories by search", async () => {
+    for (let i = 0; i < 45; i++) await store.rememberMemory(db, "ada", { content: `Note ${i} about topic${i}`, kind: "fact", scope: "personal", source: "user-stated" });
+    await store.rememberMemory(db, "bob", { content: "Note about topic0 from Bob", kind: "fact", scope: "personal", source: "user-stated" });
+    const provider = claraMemory(backendFor(db));
+    const recall = await provider.recall["turn.started"](recallCtx("ada", "s1"));
+    expect(recall?.messages[0]?.content).toMatch(/newest 40 of 45/);
+    const search = (await provider.tools!(toolsCtx("ada", "s1")))!.search as unknown as Tool;
+    const found = (await search.execute({ query: "TOPIC0 note" }, callCtx("c1"))) as { memories: { content: string }[] };
+    expect(found.memories.map((m) => m.content)).toEqual(["Note 0 about topic0"]);
+    expect(await search.execute({ query: "%" }, callCtx("c2"))).toEqual({ memories: [] });
+  }, 40_000);
 
   it("never recalls one user's memory for another", async () => {
     const provider = claraMemory(backendFor(db));

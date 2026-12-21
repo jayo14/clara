@@ -33,7 +33,7 @@ describe("applyAutonomy", () => {
   });
 
   it("doesn't ask for Clara's own bookkeeping", () => {
-    for (const tool of ["plan_update", "capabilities", "delegate", "publish_artifact", "memory__remember", "memory__forget"]) {
+    for (const tool of ["plan_update", "capabilities", "delegate", "publish_artifact", "memory__remember", "memory__forget", "memory__search"]) {
       expect(applyAutonomy(undefined, tool, "supervised")).toBeUndefined();
     }
   });
