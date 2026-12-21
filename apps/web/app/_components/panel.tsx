@@ -53,7 +53,7 @@ function Live() {
           <span className="truncate font-semibold text-[14px]">{hat === "clara" ? "Clara" : `${HAT_LABELS[hat]} hat`}</span>
           <span className="text-[12px] text-primary">
             <LiveDot />
-            {working ? (run ? run.title : "Working") : waiting ? "Finished · waiting for you" : "Finished · idle"}
+            {working ? (run ? run.title : "Working") : waiting ? (run ? "Finished · waiting for you" : "Waiting for you") : "Finished · idle"}
           </span>
         </span>
       </div>

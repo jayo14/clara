@@ -109,6 +109,7 @@ const fileId = (part: EveToolPart): string | undefined => {
 
 function Parts({ message, size, hat, shownFiles, skipText = false }: { readonly message: EveMessage; readonly size: Size; readonly hat: HatName; readonly shownFiles: Set<string>; readonly skipText?: boolean }) {
   const task = useTask();
+  const lastDrawing = task.messages.flatMap((m) => m.parts.filter((p) => p.type === "tool" && p.name === "canvas" && (p.input as { action?: unknown } | undefined)?.action === "draw")).at(-1);
   return message.parts.map((part, index) => {
     const key = part.type === "tool" ? part.callId : `${part.type}-${index}`;
     switch (part.type) {
@@ -127,6 +128,7 @@ function Parts({ message, size, hat, shownFiles, skipText = false }: { readonly 
           shownFiles.add(file.id);
           return <FileCard file={file} key={key} size={size} />;
         }
+        if (part === lastDrawing) return <PlaceLink key={key} link={{ view: "design", label: "Drew it on the canvas · open it" }} size={size} />;
         return <Questions key={key} part={part} />;
       }
       default:
@@ -159,26 +161,38 @@ function Delegation({ part, size }: { readonly part: EveToolPart; readonly size:
     const all = verified.every((r) => r.verified);
     rows.push({ key: "clara", hat: "clara", title: "Clara", detail: all ? "Checked the results against the request" : "Checked the results and found gaps", state: all ? "done" : "failed" });
   }
-  const link = placeOf(task, runs);
   return (
     <>
       <HatsCard label={size === "wide" ? `Clara changed hats · ${upTo} of ${MAX_DELEGATIONS} delegations` : "Clara changed hats"} rows={rows} size={size} />
-      {link && task.view !== link.view ? (
-        <div className={size === "wide" ? "-mt-2.5 pl-12" : "pl-9.5"}>
-          <button
-            className={cn("text-left text-muted-foreground underline hover:text-foreground", size === "wide" ? "text-[13px] decoration-line-strong underline-offset-3" : "text-[12.5px]")}
-            onClick={() => task.show(link.view, link.file)}
-            type="button"
-          >
-            {link.label}
-          </button>
-        </div>
-      ) : null}
+      <PlaceLink link={placeOf(task, runs)} size={size} />
     </>
   );
 }
 
-function placeOf(task: TaskSession, runs: TaskSession["work"]["runs"]): { view: View; file?: string; label: string } | null {
+/** Opens the view where the work is, unless it is already open. */
+function PlaceLink({ link, size }: { readonly link: Place; readonly size: Size }) {
+  const task = useTask();
+  if (task.view === link.view) return null;
+  return (
+    <div className={size === "wide" ? "-mt-2.5 pl-12" : "pl-9.5"}>
+      <button
+        className={cn("text-left text-muted-foreground underline hover:text-foreground", size === "wide" ? "text-[13px] decoration-line-strong underline-offset-3" : "text-[12.5px]")}
+        onClick={() => task.show(link.view, link.file)}
+        type="button"
+      >
+        {link.label}
+      </button>
+    </div>
+  );
+}
+
+interface Place {
+  readonly view: View;
+  readonly file?: string;
+  readonly label: string;
+}
+
+function placeOf(task: TaskSession, runs: TaskSession["work"]["runs"]): Place {
   if (runs.length > 2) return { view: "run", label: `${runs.length} agents worked together · see the run` };
   const file = task.work.files[0];
   for (const run of [...runs].reverse()) {

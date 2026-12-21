@@ -122,7 +122,7 @@ export function RunWork() {
             {runs.length > 0 ? (
               <span className={cn("ml-1.5 whitespace-nowrap rounded-full px-3.25 py-1.5 font-semibold text-[12.5px]", isPlan || control.paused ? "bg-honey text-honey-ink" : "bg-sage text-primary")}>
                 <Dot className="mr-1" />
-                {isPlan ? "Not started" : live ? (control.paused ? "Paused" : active.length === 1 ? "1 working" : `${active.length} working together`) : `${done} of ${runs.length} finished`}
+                {isPlan ? "Not started" : live ? (control.paused ? "Paused" : active.length === 0 ? (control.held.length > 0 ? "On hold" : "Starting") : active.length === 1 ? "1 working" : `${active.length} working together`) : `${done} of ${runs.length} finished`}
               </span>
             ) : null}
             <div className="ml-auto flex gap-2">
