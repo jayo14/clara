@@ -1,0 +1,9 @@
+{
+  "name": "clara-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lets Clara work in folders you choose on your computer, within grants you control.",
+  "type": "module",
+  "bin": { "clara-bridge": "dist/clara-bridge.mjs" },
+  "engines": { "node": ">=22" }
+}
