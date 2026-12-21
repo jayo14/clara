@@ -17,6 +17,8 @@ const TOOL_TIERS: Record<string, Tier> = {
   bash: "execute",
   delegate: "execute",
   plan_update: "write",
+  // The task's own design canvas, inside Clara.
+  canvas: "write",
   // Codebase workspace: cloning and reading CI run without asking; anything that changes
   // GitHub (push, pull request) is external and needs the user's approval.
   repo_clone: "write",
