@@ -37,6 +37,10 @@ execution environments. Real deliverables.**
 - **Bring your own key:** Settings → API keys takes a Vercel AI Gateway, Anthropic or OpenAI key,
   verifies it, encrypts it (AES-256-GCM) and runs Clara and every specialist on it. Keys never reach
   the model, the browser or logs.
+- **Codebase workspace:** connect GitHub in Settings and ask Clara to change a repository. She (or the
+  developer specialist) clones it into the sandbox on a feature branch, makes and tests the change,
+  commits as you, and, after your approval, pushes and opens a pull request, then reads CI. Default
+  and release branches are never pushed to, and force-pushes never happen.
 - **Recovery:** every failed specialist result says what kind of failure it was and whether a retry can
   help; each assignment may run at most twice per session.
 
@@ -81,6 +85,8 @@ agent/
   lib/                   contracts, policy, permissions, ledger, failures, plan, models, web auth
   tools/delegate.ts      the only way to spawn agents
   tools/plan_update.ts   the plan the web client shows
+  tools/repo_*.ts        clone, push, pull request, CI checks on GitHub
+  sandbox.ts             sandbox with an egress allow-list
   hooks/                 delegation ledger
   skills/                objective-planning, deliverable-verification
   subagents/             developer, researcher, document-analyst, specialist

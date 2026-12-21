@@ -11,7 +11,19 @@ export const SPECIALISTS = {
   developer: {
     description:
       "Software engineering: repository analysis, architecture, implementation, debugging, tests, refactoring and Git.",
-    tools: ["bash", "read_file", "write_file", "edit_file", "glob", "grep", "web_fetch"],
+    tools: [
+      "bash",
+      "read_file",
+      "write_file",
+      "edit_file",
+      "glob",
+      "grep",
+      "web_fetch",
+      "repo_clone",
+      "repo_push",
+      "repo_open_pr",
+      "repo_checks",
+    ],
   },
   researcher: {
     description:

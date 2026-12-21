@@ -46,7 +46,8 @@ workers. Everything below the channel runs inside eve's durable runtime (Vercel 
 | Permission tiers / approvals | Agent-wide `approval` policy (also binds local subagents) | `agent/agent.ts`, `agent/lib/permissions.ts` |
 | Skills | Markdown `SKILL.md` per agent | `agent/skills/`, `agent/subagents/*/skills/` |
 | Durable tasks | eve sessions, turns and workflow tools | runtime |
-| Execution environments | eve sandbox (Vercel Sandbox in prod, Docker or just-bash locally) | `agent/sandbox` (later) |
+| Execution environments | eve sandbox (Vercel Sandbox in prod, Docker or just-bash locally) with an egress allow-list | `agent/sandbox.ts`, `agent/subagents/*/sandbox.ts`, `agent/lib/sandbox-policy.ts` |
+| Codebase workspace | `repo_clone` / `repo_push` / `repo_open_pr` / `repo_checks` on the user's GitHub account (ADR 0007) | `agent/tools/repo_*.ts`, `agent/lib/repo-workspace.ts`, `agent/lib/repo-shell.ts`, `shared/github.ts` |
 | Connectors | eve connections (MCP / OAuth via Vercel Connect) | `agent/connections/` (milestone 5) |
 | Long-term memory | eve memory providers | milestone 8 |
 | Evaluations | eve evals | `evals/` |
@@ -152,7 +153,7 @@ Changing a model never requires changing tools, skills or the app.
 | Environment | Status |
 | --- | --- |
 | eve sandbox per session (bash, files) | Available now (just-bash locally, Docker if running, Vercel Sandbox when deployed) |
-| GitHub cloud workspace (clone, branch, PR) | Milestone 5 via GitHub connection + sandbox |
+| GitHub cloud workspace (clone, branch, PR) | Available: repo tools in the session sandbox, the user's GitHub account, approvals on push and PR |
 | Browser automation | Milestone 4 |
 | Local bridge | Milestone 9; a separate signed desktop app that exposes individually granted operations, never a raw shell |
 
