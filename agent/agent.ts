@@ -1,0 +1,39 @@
+import { defineAgent } from "eve";
+import { DELEGATION_LIMITS } from "./lib/contracts";
+import { delegationLedger, requestedAssignments } from "./lib/ledger";
+import { decidePermission } from "./lib/permissions";
+
+export default defineAgent({
+  description: "Clara, the root orchestrator. Owns the user's objective end to end.",
+  // Advanced profile: planning, orchestration and verification.
+  model: "anthropic/claude-opus-5.5",
+  reasoning: "high",
+  // The built-in `agent` tool would let the model spawn root copies outside Clara's
+  // budgets. All spawning goes through agent/tools/delegate.ts (ADR 0002).
+  tool: false,
+  limits: {
+    // Ask the user before a single session burns past these, then double each time.
+    sessionUsage: ({ total, window }) => {
+      const used = total.inputTokens - total.cacheReadTokens;
+      const approvedAt = used - (window.inputTokens - window.cacheReadTokens);
+      let next = 2_000_000;
+      while (next <= approvedAt) next *= 2;
+      return used >= next || (window.costUsd ?? 0) >= 10;
+    },
+  },
+  // Applies to every call Clara makes and to local subagent sessions (ADR 0004).
+  approval: ({ toolName, toolInput }) => {
+    if (toolName === "delegate") {
+      const { spawned } = delegationLedger.get();
+      const requested = requestedAssignments(toolInput);
+      if (spawned + requested > DELEGATION_LIMITS.maxDelegationsPerSession) {
+        return {
+          type: "denied",
+          reason: `Delegation budget for this session is spent (${spawned}/${DELEGATION_LIMITS.maxDelegationsPerSession} agents used). Finish the work yourself or tell the user what remains.`,
+        };
+      }
+      return undefined;
+    }
+    return decidePermission(toolName, toolInput);
+  },
+});

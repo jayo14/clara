@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { classifyCommand, decidePermission, toolTier } from "../agent/lib/permissions";
+
+describe("toolTier", () => {
+  it("maps known tools and treats unknown ones as external", () => {
+    expect(toolTier("read_file")).toBe("read");
+    expect(toolTier("write_file")).toBe("write");
+    expect(toolTier("bash")).toBe("execute");
+    expect(toolTier("gmail__send")).toBe("external");
+  });
+});
+
+describe("classifyCommand", () => {
+  it.each([
+    "ls -la",
+    "npm test",
+    "git status && git diff",
+    "git commit -m 'feat: x'",
+    "curl -s https://example.com",
+    "python3 make_report.py",
+    "rm -rf ./build",
+  ])("local: %s", (cmd) => expect(classifyCommand(cmd)).toBe("local"));
+
+  it.each([
+    "git push -u origin feat/x",
+    "gh pr create --fill",
+    "gh api -X POST repos/o/r/issues",
+    "npm publish",
+    "curl -X POST https://api.example.com/send",
+    "curl -d 'a=1' https://example.com",
+    "vercel deploy --prod",
+    "eve deploy --yes",
+    "ssh user@host",
+    "rsync -a dist/ user@host:/var/www",
+    "docker push img",
+    "terraform apply",
+  ])("external: %s", (cmd) => expect(classifyCommand(cmd)).toBe("external"));
+
+  it.each([
+    "rm -rf /",
+    "rm -rf ~",
+    "sudo rm -fr /*",
+    "mkfs.ext4 /dev/sda1",
+    "dd if=/dev/zero of=/dev/sda",
+    ":(){ :|:& };:",
+    "git push --force origin main",
+    "git push origin master -f",
+    "shutdown -h now",
+  ])("destructive: %s", (cmd) => expect(classifyCommand(cmd)).toBe("destructive"));
+});
+
+describe("decidePermission", () => {
+  it("denies destructive commands with a reason", () => {
+    const decision = decidePermission("bash", { command: "rm -rf /" });
+    expect(decision).toMatchObject({ type: "denied" });
+  });
+
+  it("asks before external commands", () => {
+    expect(decidePermission("bash", { command: "git push origin feat/x" })).toBe("user-approval");
+  });
+
+  it("leaves local work and other tools alone", () => {
+    expect(decidePermission("bash", { command: "npm test" })).toBeUndefined();
+    expect(decidePermission("write_file", { path: "a.md" })).toBeUndefined();
+    expect(decidePermission("bash", undefined)).toBeUndefined();
+  });
+});

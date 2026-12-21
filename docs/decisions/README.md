@@ -1,0 +1,11 @@
+# Architecture decision records
+
+One file per decision: `NNNN-short-title.md` with Status, Context, Decision, Consequences.
+Supersede rather than edit an accepted ADR.
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-eve-as-only-agent-runtime.md) | eve 1.21 is Clara's only agent runtime | Accepted |
+| [0002](0002-single-delegate-tool.md) | All spawning goes through one `delegate` workflow tool | Accepted |
+| [0003](0003-dynamic-agents-as-role-parameterised-subagent.md) | Dynamic agents are one role-parameterised subagent | Accepted |
+| [0004](0004-permissions-in-agent-approval-policy.md) | Permission tiers live in the root approval policy | Accepted |
