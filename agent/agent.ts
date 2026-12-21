@@ -50,6 +50,6 @@ export default defineAgent({
     // The user's autonomy setting can only add approvals on top of the defaults (ADR 0010).
     const base = decidePermission(toolName, toolInput);
     if (base !== undefined) return base;
-    return applyAutonomy(base, toolName, await autonomyFor(connectorUserId(session.auth.current, WEB_AUTHENTICATOR)));
+    return applyAutonomy(base, toolName, await autonomyFor(connectorUserId(session.auth.current, WEB_AUTHENTICATOR)), toolInput);
   },
 });

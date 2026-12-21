@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BridgeResult, checkSignedRequest, GrantSummary } from "../../shared/bridge/protocol";
 import type { BridgeOperation } from "../../shared/bridge/protocol";
+import { operationHookToken } from "./bridge-hook";
 
 /**
  * HTTP handlers for paired bridges (ADR 0011). A device has no session cookie: every request but
@@ -114,8 +115,6 @@ export async function handleGrants(request: Request, deps: BridgeRouteDeps): Pro
   return json(200, { ok: true });
 }
 
-/** The hook token a waiting tool call listens on for one operation. */
-export const operationHookToken = (operationId: string) => `clara-bridge:${operationId}`;
 
 /** Production dependencies: Clara's Postgres and eve's workflow hooks. */
 export function dbBridgeDeps(): BridgeRouteDeps {

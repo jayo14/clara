@@ -147,6 +147,9 @@ export interface EnqueueInput {
   sessionId: string;
   callId: string;
   operation: BridgeOperation;
+  /** A caller-chosen id, so a waiting tool can listen for it before the device can answer. */
+  id?: string;
+  ttlMs?: number;
 }
 
 export type EnqueueResult = { ok: true; id: string } | { ok: false; reason: string };
@@ -158,7 +161,8 @@ export async function enqueueOperation(db: Db, input: EnqueueInput, now = new Da
     .from(bridgeDevice)
     .where(and(eq(bridgeDevice.id, input.deviceId), eq(bridgeDevice.ownerId, input.ownerId), isNull(bridgeDevice.revokedAt)));
   if (!device) return { ok: false, reason: "That device isn't paired to this account." };
-  const id = shortId("op");
+  const id = input.id ?? shortId("op");
+  if (!/^op_[A-Za-z0-9]{8,40}$/.test(id)) return { ok: false, reason: "Bad operation id." };
   const inserted = await db
     .insert(bridgeOperation)
     .values({
@@ -169,7 +173,7 @@ export async function enqueueOperation(db: Db, input: EnqueueInput, now = new Da
       callId: input.callId,
       op: input.operation.op,
       input: input.operation,
-      expiresAt: new Date(now.getTime() + BRIDGE_LIMITS.operationTtlMs),
+      expiresAt: new Date(now.getTime() + (input.ttlMs ?? BRIDGE_LIMITS.operationTtlMs)),
     })
     .onConflictDoNothing()
     .returning({ id: bridgeOperation.id });
@@ -179,6 +183,10 @@ export async function enqueueOperation(db: Db, input: EnqueueInput, now = new Da
     .from(bridgeOperation)
     .where(and(eq(bridgeOperation.sessionId, input.sessionId), eq(bridgeOperation.callId, input.callId)));
   return prior && prior.ownerId === input.ownerId ? { ok: true, id: prior.id } : { ok: false, reason: "Couldn't queue the operation." };
+}
+
+export function newOperationId(): string {
+  return shortId("op");
 }
 
 export interface ClaimedOperation {
