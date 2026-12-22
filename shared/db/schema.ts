@@ -98,6 +98,8 @@ export const userSettings = pgTable("user_settings", {
   preferredProvider: text("preferred_provider"),
   /** autonomous | cautious | supervised (shared/autonomy.ts). Null means the default. */
   autonomy: text("autonomy"),
+  /** IANA name, kept by the web client from the browser. Null means unknown; read as UTC. */
+  timezone: text("timezone"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -118,6 +120,11 @@ export const project = pgTable(
   (t) => [index("project_owner_idx").on(t.ownerId, t.updatedAt)],
 );
 
+export type TaskStatus = "planning" | "executing" | "waiting" | "completed" | "failed" | "stopped";
+export interface TaskPlan {
+  steps: { id: string; title: string; status: "pending" | "in_progress" | "done" | "failed" | "skipped" }[];
+}
+
 /** The chat list. Messages stay in eve; this row only says who owns which session. */
 export const chat = pgTable(
   "chat",
@@ -129,6 +136,13 @@ export const chat = pgTable(
     title: text("title").notNull().default("New conversation"),
     /** The project this chat belongs to, if any. Its instructions and memory apply to the chat. */
     projectId: text("project_id").references(() => project.id, { onDelete: "set null" }),
+    /** Where the task stands, kept by agent/hooks/task-record.ts. Null for chats from before it existed. */
+    status: text("status").$type<TaskStatus>(),
+    /** What the task is waiting for the person to do, while it waits. */
+    waitingFor: text("waiting_for"),
+    /** Why the last turn failed, in words for the person. */
+    failure: text("failure"),
+    plan: jsonb("plan").$type<TaskPlan>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -279,4 +293,210 @@ export const bridgeOperation = pgTable(
   ],
 );
 
-export const schema = { user, session, account, verification, providerKey, userSettings, chat, artifact, artifactContent, project, memoryItem, bridgePairing, bridgeDevice, bridgeNonce, bridgeOperation };
+export type AgentRunStatus = "waiting" | "running" | "completed" | "failed" | "blocked" | "stopped";
+
+/**
+ * One specialist assignment made by `delegate`. Written by the tool itself, so the Tasks, Agents and
+ * run screens show what actually ran rather than what an agent says about itself.
+ */
+export const agentRun = pgTable(
+  "agent_run",
+  {
+    /** `<delegate call id>:<assignment id>`, stable across workflow replays. */
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    sessionId: text("session_id").notNull(),
+    callId: text("call_id").notNull(),
+    assignmentId: text("assignment_id").notNull(),
+    target: text("target").notNull(),
+    role: text("role"),
+    title: text("title").notNull(),
+    objective: text("objective").notNull(),
+    dependsOn: jsonb("depends_on").$type<string[]>().notNull().default([]),
+    wave: integer("wave").notNull(),
+    position: integer("position").notNull(),
+    maxToolCalls: integer("max_tool_calls").notNull(),
+    maxDurationMs: integer("max_duration_ms").notNull(),
+    status: text("status").$type<AgentRunStatus>().notNull().default("waiting"),
+    attempt: integer("attempt").notNull().default(1),
+    /** Completed on the first try, with every file it claimed actually delivered. */
+    verified: boolean("verified"),
+    summary: text("summary"),
+    result: jsonb("result").$type<{ findings: string[]; evidence: string[]; artifacts: string[]; errors: string[] }>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [index("agent_run_session_idx").on(t.sessionId, t.createdAt), index("agent_run_owner_idx").on(t.ownerId, t.target, t.createdAt)],
+);
+
+/** What a person changed about one of Clara's hats. The ceilings can only be lowered (agent/lib/hats.ts). */
+export const hatSetting = pgTable(
+  "hat_setting",
+  {
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    target: text("target").notNull(),
+    instructions: text("instructions").notNull().default(""),
+    maxToolCalls: integer("max_tool_calls"),
+    maxDurationMs: integer("max_duration_ms"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.target] })],
+);
+
+/** Everything on the Schedules page: events, to dos, and work Clara does at a set time. */
+export const scheduleItem = pgTable(
+  "schedule_item",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"event" | "todo" | "clara">().notNull(),
+    title: text("title").notNull(),
+    /** Place or short note, shown under the title. */
+    note: text("note").notNull().default(""),
+    /** Null for a to do that isn't on the calendar yet. */
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    durationMinutes: integer("duration_minutes").notNull().default(60),
+    allDay: boolean("all_day").notNull().default(false),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    /** For Clara's work: what she is asked to do when the time comes. */
+    prompt: text("prompt"),
+    runState: text("run_state").$type<"scheduled" | "starting" | "started" | "failed">(),
+    runError: text("run_error"),
+    sessionId: text("session_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("schedule_owner_idx").on(t.ownerId, t.startsAt), index("schedule_due_idx").on(t.kind, t.runState, t.startsAt)],
+);
+
+/** How far one connected app may go. `askBefore` only ever adds approvals. */
+export const connectionSetting = pgTable(
+  "connection_setting",
+  {
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    connector: text("connector").notNull(),
+    /** GitHub: every repository the account reaches, or only the ones in `repos`. */
+    repoScope: text("repo_scope").$type<"all" | "selected">().notNull().default("all"),
+    repos: jsonb("repos").$type<string[]>().notNull().default([]),
+    askBefore: jsonb("ask_before").$type<string[]>().notNull().default([]),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.connector] })],
+);
+
+/** Apps people asked Clara to support. */
+export const connectorRequest = pgTable(
+  "connector_request",
+  {
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.name] })],
+);
+
+export type ComputerDriver = "clara" | "paused" | "user";
+export type ComputerStep = { label: string; state: "done" | "active" | "failed" | "pending" };
+
+/** A browser Clara is using for a task: who is driving it, and the last thing on its screen. */
+export const computerSession = pgTable(
+  "computer_session",
+  {
+    /** The root session it belongs to: a task has one computer. */
+    sessionId: text("session_id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    driver: text("driver").$type<ComputerDriver>().notNull().default("clara"),
+    status: text("status").$type<"active" | "closed">().notNull().default("active"),
+    url: text("url").notNull().default(""),
+    title: text("title").notNull().default(""),
+    /** Why Clara needs the person, while she waits for them. */
+    waitingFor: text("waiting_for"),
+    steps: jsonb("steps").$type<ComputerStep[]>().notNull().default([]),
+    /** Where Clara last pointed, as fractions of the frame. */
+    pointer: jsonb("pointer").$type<{ x: number; y: number }>(),
+    /** Latest screenshot, JPEG as base64. Overwritten on every action. */
+    frame: text("frame"),
+    frameAt: timestamp("frame_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("computer_owner_idx").on(t.ownerId)],
+);
+
+/** The branch a task is working on, as it stood after the last commit. One row per repository. */
+export const repoChange = pgTable(
+  "repo_change",
+  {
+    sessionId: text("session_id").notNull(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** owner/name */
+    repo: text("repo").notNull(),
+    branch: text("branch").notNull(),
+    base: text("base").notNull(),
+    head: text("head").notNull(),
+    pushedHead: text("pushed_head"),
+    pullUrl: text("pull_url"),
+    files: jsonb("files").$type<ChangedFile[]>().notNull().default([]),
+    commits: jsonb("commits").$type<{ sha: string; message: string }[]>().notNull().default([]),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.sessionId, t.repo] })],
+);
+
+export type ChangedFile = { path: string; additions: number; deletions: number; /** Unified diff hunks, or null when binary or too large. */ patch: string | null };
+
+export type DesignItemData =
+  | { kind: "frame"; name: string; x: number; y: number; width: number; height: number; html: string }
+  | { kind: "note"; x: number; y: number; text: string }
+  | { kind: "comment"; frameId: string | null; x: number; y: number; text: string; author: "user" | "clara"; replyTo: string | null };
+
+/** What is on a task's design canvas: frames Clara draws, notes and comments. */
+export const designItem = pgTable(
+  "design_item",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id").notNull(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    data: jsonb("data").$type<DesignItemData>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("design_item_session_idx").on(t.ownerId, t.sessionId, t.createdAt)],
+);
+
+/** A link the person made so others can view one file or canvas. The link's token is never stored. */
+export const shareLink = pgTable(
+  "share_link",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"artifact" | "design">().notNull(),
+    /** An artifact id, or the session whose canvas is shared. */
+    targetId: text("target_id").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("share_link_owner_idx").on(t.ownerId, t.targetId)],
+);
+
+export const schema = { user, session, account, verification, providerKey, userSettings, chat, artifact, artifactContent, project, memoryItem, bridgePairing, bridgeDevice, bridgeNonce, bridgeOperation, agentRun, hatSetting, scheduleItem, connectionSetting, connectorRequest, computerSession, repoChange, designItem, shareLink };

@@ -1,32 +1,32 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-const sans = Geist({
+const sans = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: "variable",
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
-const mono = Geist_Mono({
-  variable: "--font-mono",
+const serif = Newsreader({
+  variable: "--font-serif",
   subsets: ["latin"],
-  weight: "variable",
+  weight: ["400", "500"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Clara",
-  description: "Clara, an autonomous multi-agent operator.",
+  title: { default: "Clara", template: "%s · Clara" },
+  description: "One Clara, many hats. Give her an objective and she gets it done.",
 };
 
 export default function RootLayout({ children }: { readonly children: ReactNode }) {
   return (
-    <html className={cn(sans.variable, mono.variable)} lang="en">
+    <html className={cn(sans.variable, serif.variable)} lang="en">
       <body>
         <TooltipProvider>{children}</TooltipProvider>
       </body>

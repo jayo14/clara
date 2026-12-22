@@ -1,64 +1,53 @@
 "use client";
 
-import { SessionNotActiveError, type MessagePart } from "eve/client";
-import {
-  activeTurn,
-  activity,
-  failure,
-  interaction,
-  interactions,
-  turns,
-  type Activity,
-} from "eve/events";
+import { type MessagePart, SessionNotActiveError } from "eve/client";
+import { activeTurn, activity, failure, interaction, interactions, turns } from "eve/events";
 import { useEveAgent } from "eve/react";
-import { AlertCircleIcon, BrainIcon, PlusIcon, SquareIcon } from "lucide-react";
-import { useRef, useState } from "react";
-import {
-  Conversation,
-  ConversationContent,
-  ConversationScrollButton,
-  ConversationTopFade,
-} from "@/components/ai-elements/conversation";
-import { Message, MessageContent } from "@/components/ai-elements/message";
-import {
-  PromptInput,
-  PromptInputButton,
-  type PromptInputMessage,
-  PromptInputSubmit,
-  PromptInputTextarea,
-  usePromptInputAttachments,
-} from "@/components/ai-elements/prompt-input";
-import { Button } from "@/components/ui/button";
-import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace";
-import { cn } from "@/lib/utils";
-import { AgentMessage } from "./agent-message";
-import { AppNav } from "./app-nav";
-import { SessionArtifacts } from "./artifact-card";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recordChatAction, touchChatAction } from "@/app/chat-actions";
 import { WEB_CHAT_AGENT } from "@/app/eve-agent";
+import { tasksChanged } from "@/lib/tasks-changed";
+import { signalRun, useWork } from "@/lib/use-work";
+import { isView, type View, type Work } from "@/lib/work-types";
+import { Home, type HomeData, type HomeOptions } from "./home";
+import type { AgentAnswer } from "./questions";
+import { type Attachment, type TaskSession, TaskSessionContext } from "./session";
+import { TaskView } from "./task-view";
+import { WorkView } from "./work-view";
 
-const DEFAULT_AGENT_NAME = "Clara";
-const AGENT_NAME = WEB_CHAT_AGENT ?? DEFAULT_AGENT_NAME;
-
+/**
+ * One conversation with Clara: the home screen until something is said, then the task and its work.
+ * It owns the stream, so moving between views never detaches it.
+ */
 export function AgentChat({
   sessionId,
-  sessionless = false,
+  person,
   needsKey = false,
-  project,
+  home,
+  work: initialWork,
+  view: initialView = "task",
+  file: initialFile,
 }: {
   readonly sessionId?: string;
-  readonly sessionless?: boolean;
+  readonly person: { readonly name: string; readonly initials: string };
   /** The person has no API key saved and the platform key isn't available to them. */
   readonly needsKey?: boolean;
-  /** Start the chat inside this project: its instructions and memory apply. */
-  readonly project?: { readonly id: string; readonly name: string };
+  /** What the home screen shows, for a new conversation. */
+  readonly home?: HomeData;
+  readonly work?: Work;
+  readonly view?: View;
+  readonly file?: string;
 }) {
-  const [cancellationError, setCancellationError] = useState<string>();
+  const [problem, setProblem] = useState<string>();
   const [endedSessionId, setEndedSessionId] = useState<string>();
-  const [hasInputText, setHasInputText] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [place, setPlace] = useState<{ view: View; file?: string }>({ view: initialView, file: initialFile });
+  const [notes, setNotes] = useState<readonly string[]>([]);
   const hasSubmittedMessage = useRef(false);
   const firstMessage = useRef("");
   const recordedSessionId = useRef<string | undefined>(sessionId);
+  const projectId = home?.project?.id;
+
   const replaceSessionRoute = (nextSessionId: string) => {
     if (sessionId !== undefined) return;
     const pathname = `/s/${encodeURIComponent(nextSessionId)}`;
@@ -69,318 +58,153 @@ export function AgentChat({
   };
   const agent = useEveAgent({
     agent: WEB_CHAT_AGENT,
-    prewarm: hasInputText,
-    initialSession:
-      sessionId === undefined
-        ? undefined
-        : {
-            sessionId,
-            streamIndex: 0,
-          },
+    followAgents: true,
+    prewarm: typing,
+    initialSession: sessionId === undefined ? undefined : { sessionId, streamIndex: 0 },
     resume: sessionId !== undefined,
     onSessionChange(session) {
       if (hasSubmittedMessage.current && session !== undefined) {
         replaceSessionRoute(session.sessionId);
         if (recordedSessionId.current !== session.sessionId) {
           recordedSessionId.current = session.sessionId;
-          void recordChatAction(session.sessionId, firstMessage.current, project?.id).catch(() => undefined);
+          void recordChatAction(session.sessionId, firstMessage.current, projectId)
+            .then(tasksChanged)
+            .catch(() => undefined);
         }
       }
     },
   });
 
-  const isBusy = agent.status === "busy";
+  const busy = agent.status === "busy";
   // A turn waiting on a person is open while the store is idle; it still takes steering and Stop.
-  const turnOpen = activeTurn(agent.view) !== undefined;
-  const isResuming = agent.status === "resuming";
-  const isEmpty = agent.messages.length === 0;
-  const lastMessage = agent.messages.at(-1);
-  const isPendingAssistantShell =
-    lastMessage?.role === "assistant" && lastMessage.parts.length === 0;
-  const now = activity(agent.view);
-  // Show what the agent is doing until its message has something to show, unless it waits on you.
-  const showPendingThinking =
-    isBusy &&
-    now.kind !== "waiting-on-interaction" &&
-    (lastMessage?.role !== "assistant" || isPendingAssistantShell);
-  const failed =
-    isBusy || isResuming ? undefined : failure(agent.view, turns(agent.view).at(-1)?.turnId);
+  const open = activeTurn(agent.view) !== undefined;
+  const resuming = agent.status === "resuming";
+  const id = sessionId ?? (agent.messages.length > 0 ? agent.session?.sessionId : undefined);
+  const { work, refresh } = useWork(id, busy || open, initialWork);
+
+  const failed = busy || resuming ? undefined : failure(agent.view, turns(agent.view).at(-1)?.turnId);
   const turnFailure =
     failed?.code === "MODEL_AUTHORIZATION_FAILED" || failed?.code === "MODEL_CREDENTIAL_FAILED"
-      ? "Clara couldn't use your API key. Add or check a key in Settings → API keys, then try again."
+      ? "Clara couldn't use your API key. Add or check a key in Settings, under API keys, then try again."
       : failed?.code === "MODEL_CALL_FAILED"
-      ? failed.hint !== undefined
-        ? `${failed.message} ${failed.hint}`
-        : "The model is temporarily unavailable. Please try again."
-      : failed?.message;
-  const errorMessage = cancellationError ?? agent.error?.message ?? turnFailure;
-  const hasConversationContent = sessionless || !isEmpty || errorMessage !== undefined;
-  const showConversationLayout = isResuming || hasConversationContent;
-  const activeSessionId = sessionId ?? agent.session?.sessionId;
+        ? failed.hint !== undefined
+          ? `${failed.message} ${failed.hint}`
+          : "The model is temporarily unavailable. Please try again."
+        : failed?.message;
   // A session that ended outside eve never settles its requests, so they stay open, yet it
   // accepts no answer. Once the server says so, stop offering them.
-  const sessionEnded =
-    (endedSessionId !== undefined && endedSessionId === (activeSessionId ?? "")) ||
-    (SessionNotActiveError.is(agent.error) && agent.error.code === "session_not_active");
-  // Answers are accepted while work runs; the server's settlement closes each request.
-  const canRespond = (interactionId: string) =>
-    !isResuming && !sessionEnded && interaction(agent.view, interactionId)?.status === "open";
-  // A tool call can ask several questions at once, and its message part holds only the latest.
-  const questionsFor = (callId: string) =>
-    interactions(agent.view).filter(
-      (input) => input.request.kind === "question" && input.call?.callId === callId,
-    );
+  const sessionEnded = (endedSessionId !== undefined && endedSessionId === (id ?? "")) || (SessionNotActiveError.is(agent.error) && agent.error.code === "session_not_active");
 
-  const requestCancellation = () => {
-    setCancellationError(undefined);
-    void agent.cancel().catch((error: unknown) => {
-      setCancellationError(toErrorMessage(error));
-    });
-  };
+  // The sidebar's list and count follow the task as it starts, waits and ends.
+  const status = work.task?.status;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the status or title changes
+  useEffect(() => {
+    if (id) tasksChanged();
+  }, [status, work.task?.title]);
 
-  const handleSubmit = async (message: PromptInputMessage) => {
-    const text = message.text.trim();
-    if ((text.length === 0 && message.files.length === 0) || isResuming) return;
+  const show = useCallback(
+    (view: View, file?: string) => {
+      const target = id ?? agent.session?.sessionId;
+      setPlace({ view, file });
+      if (!target) return;
+      const query = new URLSearchParams({ ...(view === "task" ? {} : { view }), ...(file ? { file } : {}) }).toString();
+      const url = `/s/${encodeURIComponent(target)}${query ? `?${query}` : ""}`;
+      if (url !== `${window.location.pathname}${window.location.search}`) History.prototype.pushState.call(window.history, window.history.state, "", url);
+    },
+    [id, agent.session?.sessionId],
+  );
+  useEffect(() => {
+    const onPop = () => {
+      const query = new URLSearchParams(window.location.search);
+      const view = query.get("view");
+      setPlace({ view: isView(view) ? view : "task", file: query.get("file") ?? undefined });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
-    setHasInputText(false);
-    setCancellationError(undefined);
+  const send = async (raw: string, files: readonly Attachment[] = [], context: Record<string, string> = {}) => {
+    const text = raw.trim();
+    if ((!text && files.length === 0) || resuming) return;
+    setProblem(undefined);
+
+    // "@Market size …" goes to that agent while it works, not to Clara.
+    const agentRun = work.runs.find((r) => r.status === "running" && text.toLowerCase().startsWith(`@${r.title.toLowerCase()}`));
+    if (agentRun && id && files.length === 0) {
+      const note = text.slice(agentRun.title.length + 1).replace(/^[\s:,]+/, "");
+      const error = note ? await signalRun(id, agentRun.callId, { type: "note", assignmentId: agentRun.assignmentId, text: note }) : `Say what ${agentRun.title} should know.`;
+      if (error) setProblem(error);
+      else setNotes((all) => [...all, text]);
+      return;
+    }
+
+    setTyping(false);
     hasSubmittedMessage.current = true;
     if (firstMessage.current.length === 0) firstMessage.current = text;
     if (agent.session !== undefined) {
       replaceSessionRoute(agent.session.sessionId);
       void touchChatAction(agent.session.sessionId).catch(() => undefined);
     }
-    const options = turnOpen ? { turnPolicy: "steer" as const } : undefined;
-
-    if (message.files.length === 0) {
+    const looking: Record<string, string> = place.view === "task" ? {} : { screen: `The user is looking at the ${place.view} view${place.file ? `, file ${work.files.find((f) => f.id === place.file)?.name ?? ""}` : ""}.` };
+    const clientContext = { ...looking, ...context };
+    const options = { ...(open ? { turnPolicy: "steer" as const } : {}), ...(Object.keys(clientContext).length > 0 ? { clientContext } : {}) };
+    if (files.length === 0) {
       await agent.send(text, options);
       return;
     }
-
-    const parts: MessagePart[] = [];
-    if (text.length > 0) {
-      parts.push({ text, type: "text" });
-    }
-    for (const file of message.files) {
-      parts.push({
-        data: file.url,
-        filename: file.filename,
-        mediaType: file.mediaType,
-        type: "file",
-      });
-    }
-
+    const parts: MessagePart[] = text ? [{ text, type: "text" }] : [];
+    for (const file of files) parts.push({ data: file.url, filename: file.filename, mediaType: file.mediaType, type: "file" });
     await agent.send(parts, options);
   };
 
-  const composer = (
-    <PromptInput onSubmit={handleSubmit}>
-      <PromptInputTextarea
-        disabled={isResuming}
-        onChange={(event) => setHasInputText(event.currentTarget.value.trim().length > 0)}
-        placeholder="Send a message…"
-      />
-      <ComposerAction
-        hasInputText={hasInputText}
-        canCancel={turnOpen}
-        isResuming={isResuming}
-        onCancel={requestCancellation}
-      />
-    </PromptInput>
-  );
+  const answer = async (answers: readonly AgentAnswer[]) => {
+    setProblem(undefined);
+    await agent.respond(answers).catch((cause: unknown) => {
+      if (SessionNotActiveError.is(cause) && cause.code === "session_not_active") setEndedSessionId(id ?? "");
+      setProblem(cause instanceof Error ? cause.message : "Your answer didn't go through.");
+    });
+  };
 
-  return (
-    <main className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      <AppNav />
-      {showConversationLayout ? (
-        <ChatHeader canStartNewChat={activeSessionId !== undefined} />
-      ) : null}
+  const words = agent.messages.find((m) => m.role === "user")?.parts.find((p) => p.type === "text");
+  const task: TaskSession = {
+    id,
+    title: work.task?.title ?? ((words?.type === "text" ? words.text : firstMessage.current).replace(/\s+/g, " ").slice(0, 80) || "New task"),
+    person,
+    messages: agent.messages,
+    agents: agent.agents,
+    session: agent.view,
+    work,
+    refresh,
+    notes,
+    busy,
+    open,
+    resuming,
+    now: activity(agent.view),
+    asks: useMemo(() => interactions(agent.view).filter((i) => i.status === "open" && i.answer === undefined && !i.request.signIn), [agent.view]),
+    questionsFor: (callId) => interactions(agent.view).filter((i) => i.request.kind === "question" && i.call?.callId === callId),
+    canRespond: (interactionId) => !resuming && !sessionEnded && interaction(agent.view, interactionId)?.status === "open",
+    answer,
+    send,
+    stop: () => {
+      setProblem(undefined);
+      void agent.cancel().catch((error: unknown) => setProblem(error instanceof Error ? error.message : "Clara didn't stop. Try again."));
+    },
+    error: problem ?? agent.error?.message ?? turnFailure,
+    view: place.view,
+    file: place.file,
+    show,
+  };
 
-      {showConversationLayout ? (
-        <Conversation
-          className="min-h-0 flex-1"
-          initial={sessionId === undefined ? undefined : false}
-          resize={activeSessionId === undefined ? "smooth" : "instant"}
-          scrollRestorationKey={
-            isEmpty || activeSessionId === undefined
-              ? undefined
-              : `eve:web-chat-scroll:${activeSessionId}`
-          }
-        >
-          <ConversationTopFade className="top-14" />
-          <ConversationContent className="mx-auto w-full max-w-3xl gap-6 px-4 pt-20 pb-36 sm:px-6">
-            {agent.messages.map((message) =>
-              showPendingThinking &&
-              isPendingAssistantShell &&
-              message.id === lastMessage.id ? null : (
-                <AgentMessage
-                  canRespond={canRespond}
-                  key={message.id}
-                  message={message}
-                  questionsFor={questionsFor}
-                  view={agent.view}
-                  onAnswers={async (answers) => {
-                    setCancellationError(undefined);
-                    await agent.respond(answers).catch((cause: unknown) => {
-                      if (SessionNotActiveError.is(cause) && cause.code === "session_not_active") {
-                        setEndedSessionId(activeSessionId ?? "");
-                      }
-                      setCancellationError(
-                        cause instanceof Error ? cause.message : "Unable to submit the answer.",
-                      );
-                    });
-                  }}
-                />
-              ),
-            )}
-            <SessionArtifacts busy={isBusy || turnOpen} sessionId={activeSessionId} />
-            {showPendingThinking ? <PendingActivity activity={now} /> : null}
-            {errorMessage ? <ErrorMessage message={errorMessage} /> : null}
-          </ConversationContent>
-          <ConversationScrollButton />
-        </Conversation>
-      ) : null}
-
-      <div
-        className={cn(
-          "mx-auto w-full px-4 sm:px-6",
-          showConversationLayout
-            ? "fixed bottom-0 left-1/2 z-20 max-w-3xl -translate-x-1/2 bg-gradient-to-t from-background via-background to-transparent pt-4 pb-6"
-            : "flex max-w-xl flex-1 flex-col items-center justify-center gap-8 pb-[10vh]",
-        )}
-      >
-        {showConversationLayout ? null : (
-          <div className="flex flex-col items-center gap-3 text-center">
-            <h1 className="font-medium text-5xl tracking-tighter">{AGENT_NAME}</h1>
-            {project ? (
-              <p className="text-sm">
-                In project{" "}
-                <a className="font-medium underline underline-offset-4" href={`/projects/${encodeURIComponent(project.id)}`}>
-                  {project.name}
-                </a>
-              </p>
-            ) : null}
-            {needsKey ? (
-              <p className="text-muted-foreground text-sm">
-                Add an API key in{" "}
-                <a className="underline underline-offset-4" href="/settings/keys">
-                  Settings → API keys
-                </a>{" "}
-                so Clara can run on your own account.
-              </p>
-            ) : (
-              <p className="text-muted-foreground text-sm">Give Clara an objective. She plans it, brings in specialists and checks the result.</p>
-            )}
-          </div>
-        )}
-        <div className="w-full">{composer}</div>
-      </div>
-    </main>
-  );
-}
-
-function ComposerAction({
-  hasInputText,
-  canCancel,
-  isResuming,
-  onCancel,
-}: {
-  readonly hasInputText: boolean;
-  readonly canCancel: boolean;
-  readonly isResuming: boolean;
-  readonly onCancel: () => void;
-}) {
-  const attachments = usePromptInputAttachments();
-  const canSubmit = hasInputText || attachments.files.length > 0;
-
-  if (!canCancel || canSubmit) {
-    return <PromptInputSubmit disabled={isResuming} />;
+  if (home && agent.messages.length === 0 && !task.error) {
+    return <Home data={home} needsKey={needsKey} onSend={(message: { text: string; files: readonly Attachment[] }, options: HomeOptions) => send(message.text, message.files, contextOf(options))} onTyping={setTyping} />;
   }
-
-  return (
-    <PromptInputButton
-      aria-label="Stop"
-      className="absolute right-2.5 bottom-2.5"
-      onClick={onCancel}
-      variant="outline"
-    >
-      <SquareIcon className="size-3 fill-current" />
-    </PromptInputButton>
-  );
+  return <TaskSessionContext.Provider value={task}>{place.view === "task" ? <TaskView needsKey={needsKey} /> : <WorkView view={place.view} />}</TaskSessionContext.Provider>;
 }
 
-function ErrorMessage({ message }: { readonly message: string }) {
-  return (
-    <Message className="max-w-full" from="assistant">
-      <MessageContent>
-        <div
-          className="flex w-full items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm"
-          role="alert"
-        >
-          <AlertCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <div>
-            <p className="font-medium">Request failed</p>
-            <p className="mt-0.5 text-muted-foreground">{message}</p>
-          </div>
-        </div>
-      </MessageContent>
-    </Message>
-  );
-}
-
-function ChatHeader({ canStartNewChat }: { readonly canStartNewChat: boolean }) {
-  return (
-    <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 h-14">
-      <div className="relative mx-auto flex h-full w-full max-w-3xl items-center justify-center bg-background px-24">
-        <span className="truncate text-muted-foreground text-sm">{AGENT_NAME}</span>
-        {canStartNewChat ? (
-          <Button
-            aria-label="Start a new chat"
-            className="pointer-events-auto fixed top-3 right-6 pr-4"
-            onClick={() => window.location.assign("/s")}
-            size="sm"
-            type="button"
-            variant="ghost"
-          >
-            <PlusIcon className="size-4" />
-            <span className="hidden font-normal text-sm sm:inline">New chat</span>
-          </Button>
-        ) : null}
-      </div>
-    </header>
-  );
-}
-
-function PendingActivity({ activity }: { readonly activity: Activity }) {
-  return (
-    <Message aria-live="polite" from="assistant">
-      <MessageContent>
-        <Trace>
-          <TraceLine status="running">
-            <TraceIcon>
-              <BrainIcon />
-            </TraceIcon>
-            <TraceTitle>{activityLabel(activity)}</TraceTitle>
-          </TraceLine>
-        </Trace>
-      </MessageContent>
-    </Message>
-  );
-}
-
-function activityLabel(activity: Activity): string {
-  switch (activity.kind) {
-    case "calling":
-      return activity.names.join(", ");
-    case "waiting-on-tasks":
-      return `Waiting on ${activity.tasks.map((task) => task.name).join(", ")}`;
-    case "compacting":
-      return "Compacting the conversation";
-    default:
-      return "Thinking";
-  }
-}
-
-function toErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Unable to cancel the response.";
+/** What the person picked on the home screen, told to Clara beside their message. */
+function contextOf({ repo, hat }: HomeOptions): Record<string, string> {
+  return {
+    ...(repo ? { repository: `The user picked the GitHub repository ${repo} for this task.` } : {}),
+    ...(hat ? { hat: `The user asked for the ${hat} specialist to do this work.` } : {}),
+  };
 }

@@ -1,6 +1,7 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { RepoInput, repoDeps } from "../lib/repo-tools";
+import { recordRepoOutcome, repoName } from "../lib/repo-snapshot";
 import { openPullRequest } from "../lib/repo-workspace";
 
 export default defineTool({
@@ -17,8 +18,10 @@ export default defineTool({
     draft: z.boolean().optional().describe("Open as a draft. Use when tests fail or the work is incomplete."),
   }),
   async execute(input, ctx) {
-    const deps = await repoDeps(ctx);
+    const deps = await repoDeps(ctx, input.repo);
     if (!deps.ok) return deps;
-    return openPullRequest(deps, input);
+    const result = await openPullRequest(deps, input);
+    if (result.ok) await recordRepoOutcome(ctx, repoName(input.repo), { pullUrl: result.url });
+    return result;
   },
 });

@@ -1,4 +1,4 @@
-import type { Inspection } from "./inspect";
+import type { Inspection, XlsxInspection } from "./inspect";
 
 /* Display helpers shared by the web app's artifact pages, cards and download route. */
 
@@ -41,4 +41,65 @@ export function contentDisposition(name: string, inline: boolean): string {
 /** Formats a browser may show inline from Clara's origin. Office files always download. */
 export function canShowInline(format: string): boolean {
   return format === "pdf" || format === "txt" || format === "csv" || format === "md";
+}
+
+export interface Check {
+  ok: boolean;
+  text: string;
+}
+
+/** What Clara's own inspection confirmed about a file, then what still needs attention. */
+export function checksFor(i: Inspection, warnings: readonly string[], size: number): Check[] {
+  const passed: string[] = [];
+  const has = (pattern: RegExp) => warnings.some((w) => pattern.test(w));
+  switch (i.kind) {
+    case "pptx":
+      passed.push(`Opened and read ${i.slides.length === 1 ? "the slide" : `all ${i.slides.length} slides`}`);
+      if (!has(/placeholder/i)) passed.push("No placeholder text left");
+      if (!has(/blank/i)) passed.push("No blank slides");
+      break;
+    case "docx":
+      passed.push(`Opened and read ${plural(i.wordCount, "word")}`);
+      if (!has(/placeholder/i)) passed.push("No placeholder text left");
+      if (i.headings.length > 0) passed.push(`Structured with ${plural(i.headings.length, "heading")}`);
+      break;
+    case "xlsx": {
+      if (!has(/formula errors/i)) passed.push("No formula errors");
+      const formulas = i.sheets.reduce((n, s) => n + s.formulas, 0);
+      if (formulas > 0) passed.push(`${plural(formulas, "live formula")}, not typed-in results`);
+      if (!has(/is empty/i)) passed.push("Every sheet has data");
+      break;
+    }
+    case "pdf":
+      passed.push(`${plural(i.pageCount, "page")}, ${formatBytes(size)}`, "Opens as a real PDF");
+      break;
+    case "text":
+      passed.push(`${plural(i.lines, "line")}, ${formatBytes(size)}`);
+      break;
+  }
+  return [...passed.map((text) => ({ ok: true, text })), ...warnings.map((w) => ({ ok: false, text: w.replace(/\.$/, "") }))];
+}
+
+/** Zero-based column to letters: 0 is A, 27 is AB. */
+export function columnName(index: number): string {
+  let name = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+  return name;
+}
+
+/** Cells whose value or formula differs from the version before, by sheet name. */
+export function editedCells(before: XlsxInspection, after: XlsxInspection): Record<string, string[]> {
+  const edited: Record<string, string[]> = {};
+  for (const sheet of after.sheets) {
+    const old = before.sheets.find((s) => s.name === sheet.name);
+    const refs: string[] = [];
+    sheet.preview.forEach((row, r) => {
+      row.forEach((value, c) => {
+        const ref = `${columnName(c)}${r + 1}`;
+        if (value !== (old?.preview[r]?.[c] ?? "") || sheet.formulaCells?.[ref] !== old?.formulaCells?.[ref]) refs.push(ref);
+      });
+    });
+    if (refs.length > 0) edited[sheet.name] = refs;
+  }
+  return edited;
 }

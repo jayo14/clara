@@ -95,6 +95,14 @@ export type GitHubUser = z.infer<typeof UserSchema>;
 const PullSchema = z.object({ number: z.number(), html_url: z.string(), state: z.string(), draft: z.boolean().optional() });
 export type GitHubPull = z.infer<typeof PullSchema>;
 
+const RepoSummarySchema = z.object({ full_name: z.string(), private: z.boolean(), pushed_at: z.string().nullable() });
+export type RepoSummary = z.infer<typeof RepoSummarySchema>;
+
+const ComparisonSchema = z.object({
+  files: z.array(z.object({ filename: z.string(), status: z.string(), additions: z.number(), deletions: z.number(), patch: z.string().optional() })).default([]),
+});
+export type Comparison = z.infer<typeof ComparisonSchema>;
+
 const CheckRunsSchema = z.object({
   total_count: z.number(),
   check_runs: z.array(
@@ -168,6 +176,21 @@ export class GitHubClient {
 
   createPull(ref: RepoRef, input: { title: string; body: string; head: string; base: string; draft: boolean }): Promise<GitHubPull> {
     return this.request(`/repos/${ref.owner}/${ref.repo}/pulls`, PullSchema, { method: "POST", body: input });
+  }
+
+  /** Comments on an issue or pull request (GitHub treats both as issues here). */
+  comment(ref: RepoRef, number: number, body: string): Promise<{ html_url: string }> {
+    return this.request(`/repos/${ref.owner}/${ref.repo}/issues/${number}/comments`, z.object({ html_url: z.string() }), { method: "POST", body: { body } });
+  }
+
+  /** The repositories this account can reach, most recently pushed first. */
+  async listRepos(limit = 100): Promise<RepoSummary[]> {
+    return this.request(`/user/repos?sort=pushed&per_page=${limit}`, z.array(RepoSummarySchema));
+  }
+
+  /** The files a pull request or branch changes, with their patches. */
+  async compare(ref: RepoRef, base: string, head: string): Promise<Comparison> {
+    return this.request(`/repos/${ref.owner}/${ref.repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`, ComparisonSchema);
   }
 
   async checks(ref: RepoRef, gitRef: string): Promise<CheckSummary> {

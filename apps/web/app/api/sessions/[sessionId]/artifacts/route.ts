@@ -1,5 +1,5 @@
-import { listArtifacts } from "../../../../../../../shared/artifacts/registry";
-import { getDb } from "../../../../../../../shared/db/client";
+import { listArtifacts } from "@shared/artifacts/registry";
+import { getDb } from "@shared/db/client";
 import { toView } from "@/lib/artifacts";
 import { currentUser } from "@/lib/server";
 

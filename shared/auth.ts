@@ -1,7 +1,11 @@
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { emailOTP } from "better-auth/plugins";
 import type { Db } from "./db/client";
 import { account, session, user, verification } from "./db/schema";
+import { codeEmail, EmailNotConfigured, emailFromEnv, resetEmail, type SendEmail } from "./email";
+import { checkPassword, MIN_PASSWORD } from "./password";
 
 /**
  * Sign-in for the web app (ADR 0006). The same instance verifies the session cookie in
@@ -13,7 +17,12 @@ export interface AuthEnv {
   baseURL?: string;
   github?: { clientId: string; clientSecret: string };
   google?: { clientId: string; clientSecret: string };
+  /** Absent when this deployment can't send email: addresses then go unverified. */
+  sendEmail?: SendEmail;
 }
+
+export const CODE_MINUTES = 10;
+export const RESET_MINUTES = 30;
 
 export function authEnvFromProcess(env: NodeJS.ProcessEnv = process.env): AuthEnv {
   const secret = env.BETTER_AUTH_SECRET;
@@ -29,7 +38,7 @@ export function authEnvFromProcess(env: NodeJS.ProcessEnv = process.env): AuthEn
       ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
       : undefined;
   const baseURL = env.BETTER_AUTH_URL ?? (env.VERCEL_URL ? `https://${env.VERCEL_URL}` : undefined);
-  return { secret, baseURL, github, google };
+  return { secret, baseURL, github, google, sendEmail: emailFromEnv(env) };
 }
 
 export const GITHUB_SCOPES = ["read:user", "user:email", "repo"] as const;
@@ -40,11 +49,31 @@ export function createAuth(db: Db, env: AuthEnv, extra: Pick<BetterAuthOptions, 
     secret: env.secret,
     baseURL: env.baseURL,
     database: drizzleAdapter(db, { provider: "pg", schema: { user, session, account, verification } }),
-    emailAndPassword: { enabled: true, minPasswordLength: 10 },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: MIN_PASSWORD,
+      // A code proves the address before the first sign-in, wherever Clara can send one.
+      requireEmailVerification: Boolean(env.sendEmail),
+      resetPasswordTokenExpiresIn: RESET_MINUTES * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user: person, url }) => {
+        if (!env.sendEmail) throw new EmailNotConfigured();
+        await env.sendEmail(resetEmail(person.email, url, RESET_MINUTES));
+      },
+    },
+    emailVerification: { autoSignInAfterVerification: true },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const password = ctx.path === "/sign-up/email" ? ctx.body?.password : ctx.path === "/reset-password" ? ctx.body?.newPassword : undefined;
+        if (typeof password === "string" && !checkPassword(password).ok) {
+          throw new APIError("BAD_REQUEST", { message: `Use at least ${MIN_PASSWORD} characters, with a number.` });
+        }
+      }),
+    },
     // `repo` lets Clara clone, push branches and open pull requests as this person (milestone 5).
     socialProviders: {
       ...(env.github ? { github: { ...env.github, scope: [...GITHUB_SCOPES] } } : {}),
-      // Google is only linked from Settings → Connections, one service's scopes at a time
+      // Signing in asks Google for the profile only; Connections adds one service's scopes at a time
       // (include_granted_scopes keeps earlier grants). Offline access gives a refresh token.
       ...(env.google ? { google: { ...env.google, accessType: "offline" as const, prompt: "consent" as const } } : {}),
     },
@@ -57,7 +86,24 @@ export function createAuth(db: Db, env: AuthEnv, extra: Pick<BetterAuthOptions, 
       cookieCache: { enabled: true, maxAge: 5 * 60 },
     },
     advanced: { useSecureCookies: env.baseURL?.startsWith("https://") ?? false },
-    ...extra,
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: CODE_MINUTES * 60,
+        allowedAttempts: 5,
+        storeOTP: "hashed",
+        sendVerificationOnSignUp: Boolean(env.sendEmail),
+        overrideDefaultEmailVerification: true,
+        // Codes confirm an address. They never sign someone up or replace a password.
+        disableSignUp: true,
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          if (type !== "email-verification") return;
+          if (!env.sendEmail) throw new EmailNotConfigured();
+          await env.sendEmail(codeEmail(email, otp, CODE_MINUTES));
+        },
+      }),
+      ...(extra.plugins ?? []),
+    ],
   });
 }
 

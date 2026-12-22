@@ -17,19 +17,27 @@ const TOOL_TIERS: Record<string, Tier> = {
   bash: "execute",
   delegate: "execute",
   plan_update: "write",
+  // The task's own design canvas, inside Clara.
+  canvas: "write",
   // Codebase workspace: cloning and reading CI run without asking; anything that changes
   // GitHub (push, pull request) is external and needs the user's approval.
   repo_clone: "write",
   repo_checks: "read",
   repo_push: "external",
   repo_open_pr: "external",
+  repo_comment: "external",
   // Artifacts are stored privately for the user; nothing leaves Clara.
   publish_artifact: "write",
   capabilities: "read",
+  // The user's own Clara schedule. Work it starts later goes through these same approvals.
+  schedule: "write",
   // Long-term memory: the user's own store, bound to them by eve's memory scope (ADR 0010).
   memory__remember: "write",
   memory__forget: "write",
   memory__search: "read",
+  // Clara's browser (ADR 0013). A committing action carries final: true and always asks; the tool
+  // refuses one that doesn't say so.
+  computer: "read",
   // Local bridge (ADR 0011): the device enforces the person's grants; these tiers drive approvals
   // and autonomy on top. local_git is tiered per action below.
   local_devices: "read",
@@ -42,7 +50,15 @@ const TOOL_TIERS: Record<string, Tier> = {
 /** Tools Clara doesn't know are treated as external until they declare their own approval. */
 export function toolTier(toolName: string, toolInput?: unknown): Tier {
   if (toolName === "local_git") return localGitTier(toolInput);
+  if (toolName === "computer") return computerTier(toolInput);
   return TOOL_TIERS[toolName] ?? "external";
+}
+
+/** Looking is reading; clicking and typing change a page; a final action reaches other people. */
+export function computerTier(toolInput: unknown): Tier {
+  const input = toolInput && typeof toolInput === "object" ? (toolInput as { action?: unknown; final?: unknown }) : {};
+  if (input.final === true) return "external";
+  return input.action === "click" || input.action === "fill" || input.action === "select" || input.action === "press" ? "write" : "read";
 }
 
 /** status, diff and log read; branch and commit write; push leaves the computer. */
@@ -122,6 +138,7 @@ export function decidePermission(toolName: string, toolInput: unknown): Permissi
   // Tools Clara declares as external (push, pull requests) always ask the user first.
   if (TOOL_TIERS[toolName] === "external") return "user-approval";
   if (toolName === "local_git" && localGitTier(toolInput) === "external") return "user-approval";
+  if (toolName === "computer" && computerTier(toolInput) === "external") return "user-approval";
   // Connector tools: reads and drafts run; sending, posting, creating, changing, sharing and
   // anything unrecognised wait for the user, whichever agent or code path makes the call.
   if (connectorOfTool(toolName) && connectorToolTier(toolName) === "external") return "user-approval";

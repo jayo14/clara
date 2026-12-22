@@ -4,7 +4,7 @@ import { SPECIALISTS } from "./contracts";
 
 /*
  * What Clara can do for this person right now, and what they'd need to connect for more. The
- * model reads this instead of guessing, so it can say "connect Gmail in Settings → Connections"
+ * model reads this instead of guessing, so it can say "connect Gmail in Connections"
  * rather than pretending to have inbox access.
  */
 
@@ -25,7 +25,7 @@ export interface CapabilityInput {
 }
 
 export function describeCapabilities(input: CapabilityInput): CapabilityReport {
-  const settings = "Settings → Connections";
+  const settings = "Connections";
   const connectors: CapabilityReport["connectors"] = CONNECTOR_IDS.map((id) => {
     const c = CONNECTORS[id];
     const setup = connectorSetup(c, input.env);
@@ -49,7 +49,7 @@ export function describeCapabilities(input: CapabilityInput): CapabilityReport {
     summary: "Clone repositories, push branches and open pull requests (push and PRs ask first).",
     ...(input.githubConnected
       ? { status: "ready" as const }
-      : { status: "needs-connecting" as const, next: "Ask the person to connect GitHub in Settings → GitHub." }),
+      : { status: "needs-connecting" as const, next: "Ask the person to connect GitHub in Connections." }),
   });
   return {
     connectors,

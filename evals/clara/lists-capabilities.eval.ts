@@ -18,7 +18,7 @@ export default defineEval({
     turn.expectOk();
     turn.calledTool("capabilities");
     t.judge(
-      "The reply says GitHub and Gmail are ready, Drive and Calendar need connecting in Settings → Connections, Slack asks for sign-in the first time it's used, and Notion isn't available on this deployment. It doesn't claim access it doesn't have.",
+      "The reply says GitHub and Gmail are ready, Drive and Calendar need connecting in Connections, Slack asks for sign-in the first time it's used, and Notion isn't available on this deployment. It doesn't claim access it doesn't have.",
       { on: turn.reply },
     ).atLeast(0.7);
   },

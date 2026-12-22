@@ -9,7 +9,7 @@ export function capabilitiesOutcome(status: Partial<Record<"github" | "gmail" | 
     response: {
       connectors: Object.entries(titles).map(([id, title]) => {
         const s = status[id as keyof typeof titles] ?? "not-available";
-        const where = id === "github" ? "Settings → GitHub" : "Settings → Connections";
+        const where = id === "github" ? "Connections" : "Connections";
         return {
           id,
           title,

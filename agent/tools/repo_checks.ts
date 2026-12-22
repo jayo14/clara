@@ -11,7 +11,7 @@ export default defineTool({
     ref: z.string().max(200).optional().describe("Branch name or commit SHA."),
   }),
   async execute(input, ctx) {
-    const deps = await repoDeps(ctx);
+    const deps = await repoDeps(ctx, input.repo);
     if (!deps.ok) return deps;
     return repositoryChecks(deps, input);
   },

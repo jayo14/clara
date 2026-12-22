@@ -6,7 +6,7 @@ export type GitHubSession = { ok: true; token: string; client: GitHubClient } | 
 
 /**
  * The GitHub credential for the person behind this turn: their own linked GitHub account
- * (Settings → GitHub). In local development only, callers without a web sign-in (eve dev,
+ * (Connections). In local development only, callers without a web sign-in (eve dev,
  * the REPL) may use GITHUB_TOKEN instead.
  */
 export async function githubForTurn(ctx: Pick<ToolContext, "session">): Promise<GitHubSession> {
@@ -19,12 +19,12 @@ export async function githubForTurn(ctx: Pick<ToolContext, "session">): Promise<
     ]);
     const access = await githubAccessFor(await agentAuth(), await getDb(), auth.principalId);
     if (!access) {
-      return { ok: false, error: "GitHub isn't connected. Ask the user to connect GitHub in Settings → GitHub, then try again." };
+      return { ok: false, error: "GitHub isn't connected. Ask the user to connect GitHub in Connections, then try again." };
     }
     if (!access.canWrite) {
       return {
         ok: false,
-        error: "The user's GitHub connection doesn't include repository access. Ask them to reconnect GitHub in Settings → GitHub.",
+        error: "The user's GitHub connection doesn't include repository access. Ask them to reconnect GitHub in Connections.",
       };
     }
     return { ok: true, token: access.token, client: new GitHubClient(access.token) };
@@ -34,5 +34,5 @@ export async function githubForTurn(ctx: Pick<ToolContext, "session">): Promise<
   if (local && process.env.GITHUB_TOKEN) {
     return { ok: true, token: process.env.GITHUB_TOKEN, client: new GitHubClient(process.env.GITHUB_TOKEN) };
   }
-  return { ok: false, error: "Repository work needs a signed-in user with GitHub connected (Settings → GitHub)." };
+  return { ok: false, error: "Repository work needs a signed-in user with GitHub connected (Connections)." };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canShowInline, contentDisposition, describeInspection, formatBytes } from "../shared/artifacts/present";
+import { canShowInline, checksFor, columnName, contentDisposition, describeInspection, editedCells, formatBytes } from "../shared/artifacts/present";
 
 describe("artifact presentation", () => {
   it("formats sizes", () => {
@@ -24,5 +24,25 @@ describe("artifact presentation", () => {
     expect(contentDisposition("Résumé.docx", true)).toMatch(/^inline; filename="R_sum_.docx"; filename\*=UTF-8''R%C3%A9sum%C3%A9.docx$/);
     expect(canShowInline("pdf")).toBe(true);
     expect(canShowInline("docx")).toBe(false);
+  });
+
+  it("says what was checked and what still needs attention", () => {
+    const deck = { kind: "pptx" as const, slides: [{ index: 1, title: "A", text: ["[XX]%"], images: 0, hasNotes: false }] };
+    expect(checksFor(deck, ["Slide 1 has placeholder text."], 10)).toEqual([
+      { ok: true, text: "Opened and read the slide" },
+      { ok: true, text: "No blank slides" },
+      { ok: false, text: "Slide 1 has placeholder text" },
+    ]);
+    expect(checksFor({ kind: "pdf", pageCount: 9, pageSizes: [] }, [], 214 * 1024)[0]).toEqual({ ok: true, text: "9 pages, 214 KB" });
+  });
+
+  it("finds the cells a new version changed", () => {
+    const book = (score: string, formula: string) => ({
+      kind: "xlsx" as const,
+      sheets: [{ name: "Fees", rows: 2, formulas: 1, preview: [["Gateway", "Score"], ["A", score]], formulaCells: { B2: formula } }],
+    });
+    expect(editedCells(book("8", "=1+7"), book("9", "=1+8"))).toEqual({ Fees: ["B2"] });
+    expect(editedCells(book("8", "=1+7"), book("8", "=1+7"))).toEqual({});
+    expect(columnName(0) + columnName(25) + columnName(26) + columnName(701)).toBe("AZAAZZ");
   });
 });

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@source "../node_modules/streamdown/dist/*.js";
+@source "../../../node_modules/streamdown/dist/*.js";
+
+/* The design has one, light, theme. Components' `dark:` styles stay off. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -25,83 +28,133 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* Clara's palette: names for the greens, creams and inks the design uses. */
+  --color-linen: #f1ede0;
+  --color-panel: #f6f2e6;
+  --color-panel-soft: #f9f6ec;
+  --color-panel-faint: #fbf8ee;
+  --color-bubble: #efeadb;
+  --color-accent-strong: #e4dfce;
+  --color-line-soft: #eee8d8;
+  --color-line-pill: #e1dbc9;
+  --color-line-strong: #cfc8b3;
+  --color-ink-soft: #3d3f36;
+  --color-ink-mid: #4a4a3f;
+  --color-ink-dim: #5c5a4d;
+  --color-label: #7a7664;
+  --color-faint: #8a8672;
+  --color-fainter: #9a937b;
+  --color-prose: #262a24;
+  --color-heading: #14291f;
+  --color-pine: #2b3b33;
+  --color-live: #2f8f5b;
+  --color-sage: #e3eddf;
+  --color-honey: #fbf0d6;
+  --color-honey-line: #e8d29b;
+  --color-honey-ink: #7a4a0b;
+  --color-honey-dot: #b8791a;
+  --color-rose: #f8e3de;
+  --color-rose-ink: #8a2f22;
+  --color-clay: #c8553d;
+  --color-clay-ink: #8a3a28;
+  --color-teal-ink: #2f6b66;
+  --color-terminal: #14241b;
+  --color-terminal-ink: #cfe3d4;
+  --color-hat-clara: #dce6d8;
+  --color-hat-researcher: #dcebdd;
+  --color-hat-developer: #d9ded6;
+  --color-hat-document: #ede4cb;
+  --color-hat-specialist: #f3e3b8;
+  --color-hat-designer: #f4d9cf;
+  --color-hat-growth: #d6e7e5;
+  --color-hat-pm: #e6e8d2;
 }
 
 /* Not inline: font utilities must read the variables so each host's font loader can override them. */
 @theme {
-  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
+  --font-sans: "Inter", "Inter Fallback", system-ui, sans-serif;
+  --font-serif: "Newsreader", "Newsreader Fallback", serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --animate-live: clara-pulse 1s ease-in-out infinite alternate;
+  --animate-caret: clara-blink 0.8s steps(1) infinite alternate;
+
+  @keyframes clara-pulse {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes clara-blink {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 :root {
   color-scheme: light;
-  /* Soft neutral page with white elevated surfaces so cards/composer pop. */
-  --background: oklch(0.971 0 0);
-  --foreground: oklch(0.16 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.16 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.16 0 0);
-  --primary: oklch(0.19 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.94 0 0);
-  --secondary-foreground: oklch(0.19 0 0);
-  --muted: oklch(0.94 0 0);
-  --muted-foreground: oklch(0.6 0 0);
-  --accent: oklch(0.94 0 0);
-  --accent-foreground: oklch(0.19 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.916 0 0);
-  --input: oklch(0.916 0 0);
-  --ring: oklch(0.708 0 0);
-  --radius: 0.625rem;
+  --background: #faf7ee;
+  --foreground: #1b1f1a;
+  --card: #fffdf7;
+  --card-foreground: #1b1f1a;
+  --popover: #fffdf7;
+  --popover-foreground: #1b1f1a;
+  --primary: #1f4d36;
+  --primary-foreground: #fff;
+  --secondary: #f1ede0;
+  --secondary-foreground: #1b1f1a;
+  --muted: #f1ede0;
+  --muted-foreground: #6b6757;
+  --accent: #e9e4d4;
+  --accent-foreground: #1b1f1a;
+  --destructive: #8a2f22;
+  --border: #e5dfcf;
+  --input: #ddd6c2;
+  --ring: #1f4d36;
+  --radius: 0.875rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+@layer base {
+  * {
+    border-color: var(--border);
   }
-}
 
-* {
-  border-color: var(--border);
-}
+  html {
+    height: 100%;
+  }
 
-html {
-  height: 100%;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  a,
+  button,
+  input,
+  textarea,
+  select {
+    outline-color: var(--primary);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* The design's placeholders use the browser's own grey, at full strength. */
+  ::placeholder {
+    color: #757575;
+    opacity: 1;
+  }
 }
 
 body {
   min-height: 100%;
   margin: 0;
   background: var(--background);
+  color: var(--foreground);
   font-family: var(--font-sans);
-}
-
-button,
-input,
-textarea {
-  font: inherit;
+  line-height: normal;
 }
 
 /*
@@ -190,4 +243,42 @@ textarea {
 @utility shimmer-none {
   --shimmer-image: none;
   --shimmer-text-fill: currentColor;
+}
+
+/* What agents say, set in the serif: Streamdown's elements take their size from the message. */
+@layer components {
+  .clara-prose {
+    font-family: var(--font-serif);
+    color: var(--color-prose);
+  }
+  .clara-prose > :first-child {
+    margin-top: 0;
+  }
+  .clara-prose > :last-child {
+    margin-bottom: 0;
+  }
+  .clara-prose p {
+    margin: 0;
+  }
+  .clara-prose > * + * {
+    margin-top: 0.7em;
+  }
+  .clara-prose [data-streamdown^="heading-"] {
+    margin-block: 0.9em 0.35em;
+    font-family: var(--font-serif);
+    font-size: 1.15em;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .clara-prose [data-streamdown="inline-code"] {
+    border-radius: 6px;
+    background: var(--color-linen);
+    padding: 2px 6px;
+    font-family: var(--font-mono);
+    font-size: 12.5px !important;
+  }
+  .clara-prose [data-streamdown="table"] {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+  }
 }
