@@ -16,6 +16,15 @@ const secret = (bytes = 32) => randomBytes(bytes).toString("base64");
 const run = (command, args, env = process.env) => spawnSync(command, args, { cwd: root, stdio: "inherit", env }).status === 0;
 const quiet = (command, args) => spawnSync(command, args, { cwd: root, stdio: "ignore" }).status === 0;
 
+/** Whether a service that just started is up within half a minute. */
+async function answers(url) {
+  for (let tries = 0; tries < 30; tries++) {
+    if (await fetch(url, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  return false;
+}
+
 function stop(text) {
   console.error(`\n${text}`);
   process.exit(1);
@@ -58,8 +67,9 @@ if (!env.DATABASE_URL || env.CLARA_POSTGRES_PASSWORD) {
   if (!run("docker", ["compose", "--env-file", ".env.local", "up", "-d", "--wait", "postgres"])) stop("The database didn't start. The lines above say why.");
   say("✓ Database: running in Docker");
   if (!env.CLARA_SEARCH_URL && env.CLARA_SEARCH !== "off") {
-    if (run("docker", ["compose", "--env-file", ".env.local", "up", "-d", "searxng"])) {
-      save({ CLARA_SEARCH_URL: `http://localhost:${env.CLARA_SEARXNG_PORT || 54330}` });
+    const address = `http://localhost:${env.CLARA_SEARXNG_PORT || 54330}`;
+    if (run("docker", ["compose", "--env-file", ".env.local", "up", "-d", "searxng"]) && (await answers(`${address}/healthz`))) {
+      save({ CLARA_SEARCH_URL: address });
       say("✓ Web search: your own SearXNG, running in Docker");
     } else {
       say("• Web search: SearXNG didn't start, so Clara uses Tavily's free search");
