@@ -58,6 +58,7 @@ export function signInMethods(): { github: boolean; google: boolean; email: bool
 /** True when this person has no saved key and the platform key isn't available to them. */
 export async function needsApiKey(userId: string): Promise<boolean> {
   const { platformFallbackAllowed } = await import("@shared/model-routing");
-  if (platformFallbackAllowed()) return false;
+  const { localModelFromEnv } = await import("@shared/models");
+  if (platformFallbackAllowed() || localModelFromEnv()) return false;
   return (await (await getKeyStore()).activeProvider(userId)) === null;
 }

@@ -1,4 +1,4 @@
-import type { ProviderId } from "./providers";
+import { isFreeProvider, type ProviderId } from "./providers";
 
 /**
  * Pure routing rules for which credential a model call runs on (ADR 0005).
@@ -7,6 +7,7 @@ import type { ProviderId } from "./providers";
 
 export type ModelSource =
   | { kind: "byok"; provider: ProviderId }
+  | { kind: "local" }
   | { kind: "platform" }
   | { kind: "missing" };
 
@@ -28,9 +29,30 @@ export function selectModelSource(input: {
   /** The user's active BYOK provider, or null when they have saved no key. */
   provider: ProviderId | null;
   fallbackAllowed: boolean;
+  /** This Clara has a local model configured (CLARA_LOCAL_MODEL_URL). */
+  localAvailable?: boolean;
+  /** The person asked for the local model even though they saved a key. */
+  prefersLocal?: boolean;
 }): ModelSource {
+  if (input.localAvailable && input.prefersLocal) return { kind: "local" };
   if (input.userId !== null && input.provider !== null) return { kind: "byok", provider: input.provider };
+  if (input.localAvailable) return { kind: "local" };
   return input.fallbackAllowed ? { kind: "platform" } : { kind: "missing" };
+}
+
+/** Models that come with their own web search. The others use Clara's (shared/web-search.ts). */
+export function hasNativeSearch(source: ModelSource): boolean {
+  return source.kind === "platform" || (source.kind === "byok" && !isFreeProvider(source.provider));
+}
+
+/**
+ * How many agents a wide run keeps going at once. Free tiers count requests per minute, and one
+ * machine answers one prompt at a time, so more agents there would only wait on each other.
+ */
+export function wideParallelism(source: ModelSource): number {
+  if (source.kind === "local") return 2;
+  if (source.kind === "byok" && isFreeProvider(source.provider)) return 4;
+  return 10;
 }
 
 /**

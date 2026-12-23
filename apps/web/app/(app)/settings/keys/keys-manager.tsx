@@ -11,6 +11,7 @@ interface ProviderOption {
   label: string;
   hint: string;
   docsUrl: string;
+  free: boolean;
 }
 
 export function KeysManager({
@@ -41,9 +42,26 @@ export function KeysManager({
 
   return (
     <div className="space-y-4">
-      {settings.keys.length === 0 ? (
+      {settings.localModel ? (
+        <section className="flex items-start justify-between gap-4 rounded-[22px] border bg-card p-5">
+          <div>
+            <h2 className="font-medium">
+              On this machine
+              <FreeTag />
+              {settings.active === "local" ? <span className="ml-2 text-muted-foreground text-xs">In use</span> : null}
+            </h2>
+            <p className="text-muted-foreground text-sm">{settings.localModel}. Prompts stay on the machine that runs Clara.</p>
+          </div>
+          {settings.active === "local" ? null : (
+            <Button disabled={pending} onClick={() => run(() => preferProviderAction("local"))} size="sm" variant="outline">
+              Use this
+            </Button>
+          )}
+        </section>
+      ) : null}
+      {settings.keys.length === 0 && !settings.localModel ? (
         <p className="rounded-[16px] border border-honey-line bg-honey px-4 py-3 text-honey-ink text-sm">
-          Add a key to start. A Vercel AI Gateway key gives Clara every model with one key.
+          Add a key to start. Gemini is free and takes about a minute. A Vercel AI Gateway key gives Clara every paid model with one key.
         </p>
       ) : null}
       {notice ? (
@@ -60,6 +78,7 @@ export function KeysManager({
               <div>
                 <h2 className="font-medium">
                   {provider.label}
+                  {provider.free ? <FreeTag /> : null}
                   {active ? <span className="ml-2 text-muted-foreground text-xs">In use</span> : null}
                 </h2>
                 <p className="text-muted-foreground text-sm">{provider.hint}</p>
@@ -105,4 +124,8 @@ export function KeysManager({
       })}
     </div>
   );
+}
+
+function FreeTag() {
+  return <span className="ml-2 rounded-full border border-honey-line bg-honey px-2 py-0.5 text-honey-ink text-xs">Free</span>;
 }

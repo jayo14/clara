@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { KeyStore, StoredKeyInfo } from "./keys";
+import { type KeyStore, LOCAL_CHOICE, type StoredKeyInfo } from "./keys";
 import { checkKeyFormat, normalizeKey, PROVIDERS, ProviderIdSchema, verifyKeyWithProvider, type KeyCheck } from "./providers";
 
 /**
@@ -29,7 +29,7 @@ export async function saveProviderKey(
 
   await store.save(userId, provider, key);
   // The first key a person adds becomes their default.
-  if ((await store.getPreferredProvider(userId)) === null) await store.setPreferredProvider(userId, provider);
+  if ((await store.getPreferredProvider(userId)) === null && !(await store.prefersLocal(userId))) await store.setPreferredProvider(userId, provider);
   return { ok: true, message: `${PROVIDERS[provider].label} key saved and verified.` };
 }
 
@@ -40,7 +40,17 @@ export async function removeProviderKey(store: KeyStore, userId: string, input: 
   return { ok: true, message: `${PROVIDERS[provider.data].label} key removed.` };
 }
 
-export async function choosePreferredProvider(store: KeyStore, userId: string, input: unknown): Promise<ActionResult> {
+export async function choosePreferredProvider(
+  store: KeyStore,
+  userId: string,
+  input: unknown,
+  localAvailable = false,
+): Promise<ActionResult> {
+  if (input === LOCAL_CHOICE) {
+    if (!localAvailable) return { ok: false, message: "This Clara has no local model set up." };
+    await store.setPreferredProvider(userId, LOCAL_CHOICE);
+    return { ok: true, message: "Clara will use the model on this machine." };
+  }
   const provider = ProviderIdSchema.safeParse(input);
   if (!provider.success) return { ok: false, message: "Unknown provider." };
   const saved = await store.list(userId);
@@ -57,12 +67,19 @@ export interface KeySettings {
     updatedAt: string;
     lastUsedAt: string | null;
   }>;
-  active: z.infer<typeof ProviderIdSchema> | null;
+  active: z.infer<typeof ProviderIdSchema> | typeof LOCAL_CHOICE | null;
+  /** The name of the model on this machine, when one is set up. */
+  localModel: string | null;
 }
 
 /** What the settings page renders. Serializable, and never contains key material. */
-export async function keySettings(store: KeyStore, userId: string): Promise<KeySettings> {
-  const [keys, active] = await Promise.all([store.list(userId), store.activeProvider(userId)]);
+export async function keySettings(store: KeyStore, userId: string, localModel: string | null = null): Promise<KeySettings> {
+  const [keys, provider, prefersLocal] = await Promise.all([
+    store.list(userId),
+    store.activeProvider(userId),
+    store.prefersLocal(userId),
+  ]);
+  const active = localModel && (prefersLocal || provider === null) ? LOCAL_CHOICE : provider;
   return {
     keys: keys.map((k) => ({
       provider: k.provider,
@@ -72,5 +89,6 @@ export async function keySettings(store: KeyStore, userId: string): Promise<KeyS
       lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
     })),
     active,
+    localModel,
   };
 }
