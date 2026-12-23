@@ -69,7 +69,8 @@ export async function main(argv: string[], home = bridgeHome()): Promise<number>
       const [name, folder] = args;
       if (!name || !folder) break;
       if (!/^[A-Za-z0-9._-]{1,64}$/.test(name)) throw new Error("Use a short name of letters, digits, dots, dashes or underscores.");
-      const path = realpathSync.native(resolve(folder));
+      // Windows shells hand over ~ as it is.
+      const path = realpathSync.native(resolve(folder.replace(/^~(?=$|[\\/])/, () => homedir())));
       if (!statSync(path).isDirectory()) throw new Error(`${folder} isn't a folder.`);
       if (tooBroad(path, realpathSync.native(homedir()))) throw new Error("Share a project folder, not your whole disk or home folder.");
       const grants = await loadGrants(home);

@@ -17,7 +17,7 @@ const CLIPBOARD: [string, ...string[]] =
     : process.platform === "darwin"
       ? ["pbpaste"]
       : ["xclip", "-o", "-selection", "clipboard"];
-const TEXT = "Clara was here (100%) {ok} + é ñ €\nline two ^~";
+const TEXT = "Clara was here (100%) {ok} + é ñ €\nLine two ^~";
 
 type Seen = { app: string; image: string; width: number; height: number };
 
