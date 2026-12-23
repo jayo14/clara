@@ -35,7 +35,11 @@ export function DevicesManager({ devices, server }: { readonly devices: DeviceRo
       <section className="space-y-3 rounded-[22px] border bg-card p-5">
         <h2 className="font-medium">Pair a computer</h2>
         <ol className="list-decimal space-y-1 pl-5 text-muted-foreground text-sm">
-          <li>Install the Clara bridge on the computer (Node 22 or later).</li>
+          <li>
+            In Clara&apos;s folder, run <code className="text-foreground">npm run build:bridge</code> and then{" "}
+            <code className="text-foreground">npm install -g ./apps/bridge</code>. On another computer, copy{" "}
+            <code className="text-foreground">apps/bridge</code> there first. It needs Node 22 or later.
+          </li>
           <li>Create a pairing code here and run the command it shows. The code works once, for 10 minutes.</li>
           <li>
             Share a folder: <code className="text-foreground">clara-bridge grant app ~/code/app --write --git</code>

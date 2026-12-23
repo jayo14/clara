@@ -22,6 +22,7 @@
     "dev:all": "vercel dev --local",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "bridge": "npm run -s build:bridge && node apps/bridge/dist/clara-bridge.mjs",
     "build:bridge": "esbuild apps/bridge/src/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=apps/bridge/dist/clara-bridge.mjs --banner:js='#!/usr/bin/env node'"
   },
   "dependencies": {

@@ -117,7 +117,7 @@ export function KeysManager({
               </Button>
             </form>
             <a className="text-muted-foreground text-xs underline underline-offset-4" href={provider.docsUrl} rel="noreferrer" target="_blank">
-              Where do I get a {provider.label} key?
+              How to get a key from {provider.label}
             </a>
           </section>
         );
