@@ -1,6 +1,6 @@
 import type { WorkflowToolContext } from "eve/tools";
 import { createHook, sleep } from "eve/workflow";
-import type { BridgeOperation, BridgeResult } from "../../shared/bridge/protocol";
+import type { BridgeOperation, BridgeResult } from "../../shared/bridge/operations";
 import { operationHookToken } from "./bridge-hook";
 import { toToolOutput } from "./local-bridge";
 import { webUserId } from "./principal";

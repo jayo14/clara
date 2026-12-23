@@ -1,4 +1,4 @@
-import { type BridgeOperation, type BridgeResult, type GrantSummary, isScreenOperation } from "../../shared/bridge/protocol";
+import { type BridgeOperation, type BridgeResult, type GrantSummary, isScreenOperation } from "../../shared/bridge/operations";
 
 /**
  * Clara's side of the local bridge (ADR 0011), pure. The device enforces every grant itself; these

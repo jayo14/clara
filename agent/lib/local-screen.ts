@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { appName, KeyCombo, type ScreenInput, type ScreenOperation } from "../../shared/bridge/protocol";
+import { appName, KeyCombo, type ScreenInput, type ScreenOperation } from "../../shared/bridge/operations";
 
 /** Clara's side of screen control (ADR 0017), pure. The person's computer enforces the apps, the time limit and the window. */
 
