@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type FrontWindow, ScreenControl } from "../../apps/bridge/src/screen/control";
+import { type FrontWindow, sameApp, ScreenControl } from "../../apps/bridge/src/screen/control";
 import { screenDriver } from "../../apps/bridge/src/screen/drivers";
 import type { ScreenOperation } from "../../shared/bridge/protocol";
 
@@ -59,12 +59,13 @@ describe.runIf(process.env.CLARA_DESKTOP_TEST === "1")("a real desktop", { timeo
     const copied = execFileSync(tool, args, { encoding: "utf8" }).replace(/\r\n/g, "\n").trimEnd();
     expect(copied).toBe(TEXT);
 
+    if (process.platform === "darwin") console.log(execFileSync("osascript", ["-l", "JavaScript", "tests/desktop/mac-top.jxa"], { encoding: "utf8" }));
     const middle = { x: Math.round(seen.width / 2), y: Math.round(seen.height / 2) };
     await done({ type: "click", ...middle, button: "left", count: 2 });
     await done({ type: "scroll", ...middle, direction: "down", amount: 2 });
     await done({ type: "drag", ...middle, toX: middle.x + 40, toY: middle.y + 10 });
 
-    expect(((await driver.windows()).map((w) => w.app.toLowerCase()))).toContain(APP.toLowerCase());
+    expect((await driver.windows()).some((w) => sameApp(w.app, APP))).toBe(true);
     const front = (await driver.front()) as FrontWindow;
     // The person takes the mouse.
     await driver.input({ type: "scroll", x: front.x + 60, y: front.y + 120, direction: "up", amount: 1 });

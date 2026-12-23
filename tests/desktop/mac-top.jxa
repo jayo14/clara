@@ -1,0 +1,13 @@
+ObjC.import('CoreGraphics'); ObjC.import('ApplicationServices');
+function run() {
+  const p = Application('System Events').processes.whose({ frontmost: true })[0], w = p.windows[0], at = w.position(), size = w.size();
+  const x = at[0] + size[0] / 2, y = at[1] + size[1] / 2, said = ['front ' + p.unixId() + ' ' + p.name() + ' ' + at + ' ' + size];
+  const all = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(17, 0)));
+  all.forEach((w) => { const b = w.kCGWindowBounds; said.push([w.kCGWindowOwnerPID, w.kCGWindowOwnerName, 'layer ' + w.kCGWindowLayer, 'alpha ' + w.kCGWindowAlpha, b.X, b.Y, b.Width, b.Height, x >= b.X && x < b.X + b.Width && y >= b.Y && y < b.Y + b.Height ? 'HIT' : ''].join(' ')); });
+  try {
+    const found = Ref(), pid = Ref('int');
+    const e = $.AXUIElementCopyElementAtPosition($.AXUIElementCreateSystemWide(), x, y, found);
+    said.push('ax error ' + e); $.AXUIElementGetPid(found[0], pid); said.push('ax pid ' + pid[0]);
+  } catch (e) { said.push('ax threw ' + e); }
+  return said.join('\n');
+}
