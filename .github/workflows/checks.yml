@@ -1,0 +1,101 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  computer:
+    name: Setup, start and screen control (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:bridge
+
+      - name: Screen control (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb openbox xdotool x11-utils imagemagick xclip mousepad
+          Xvfb :77 -screen 0 1600x1000x24 &
+          sleep 1
+          DISPLAY=:77 openbox &
+          sleep 1
+          DISPLAY=:77 CLARA_DESKTOP_TEST=1 npx vitest run tests/desktop/screen.test.ts
+      - name: Screen control (Windows and Mac)
+        if: always() && runner.os != 'Linux'
+        env:
+          CLARA_DESKTOP_TEST: "1"
+        run: npx vitest run tests/desktop/screen.test.ts
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screen-${{ matrix.os }}
+          path: desktop-shots
+          if-no-files-found: ignore
+
+      # GitHub's Windows and Mac machines can't run Linux containers, so those two use a plain Postgres.
+      - name: Postgres (Windows)
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $service = Get-Service postgresql* | Select-Object -First 1
+          Set-Service $service.Name -StartupType Manual
+          Start-Service $service.Name
+          $env:PGPASSWORD = 'root'
+          & "$env:PGBIN\psql.exe" -U postgres -h localhost -c "create database clara"
+          "DATABASE_URL=postgres://postgres:root@localhost:5432/clara" | Out-File -Encoding utf8 .env.local
+      - name: Postgres (Mac)
+        if: always() && runner.os == 'macOS'
+        run: |
+          brew install -q postgresql@17
+          brew services start postgresql@17
+          for i in $(seq 1 30); do "$(brew --prefix postgresql@17)/bin/createdb" -h localhost clara && break; sleep 1; done
+          echo "DATABASE_URL=postgres://$USER@localhost:5432/clara" > .env.local
+      - name: Set up
+        if: always()
+        run: npm run setup
+      - name: Set up again
+        if: always()
+        run: npm run setup
+      - name: Start, pair and work in a folder
+        if: always()
+        env:
+          CLARA_RUN_TEST: "1"
+        run: npx vitest run tests/desktop/clara.test.ts

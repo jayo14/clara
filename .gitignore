@@ -10,3 +10,4 @@ dist
 .DS_Store
 *.tsbuildinfo
 apps/bridge/dist/
+desktop-shots
