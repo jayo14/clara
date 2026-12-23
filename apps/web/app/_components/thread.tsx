@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { HatAvatar, type HatName } from "@/components/clara/hat";
 import { LiveDot } from "@/components/clara/ui";
-import { callLine, parseComment } from "@/lib/activity";
+import { callLine, parseComment, toolParts } from "@/lib/activity";
 import { surfaceFor, type View } from "@/lib/work-types";
 import { cn } from "@/lib/utils";
 import { ApprovalCard, CommentCard, FileCard, HatsCard, runRow, type Size } from "./cards";
@@ -154,7 +154,10 @@ function Delegation({ part, size }: { readonly part: EveToolPart; readonly size:
   const runs = task.work.runs.filter((r) => r.callId === part.callId);
   // The run view draws the batch itself, and the computer view shows its steps.
   if (runs.length === 0 || task.view === "run" || task.view === "computer") return null;
-  const upTo = task.work.runs.findLastIndex((r) => r.callId === part.callId) + 1;
+  const wide = new Set(toolParts(task.messages).flatMap((p) => (p.name === "wide_run" ? [p.callId] : [])));
+  const upTo = task.work.runs.filter((r) => !wide.has(r.callId)).findLastIndex((r) => r.callId === part.callId) + 1;
+  // A wide run has its own allowance, so it isn't counted against the delegations.
+  const count = part.name === "wide_run" ? `${runs.length} agents, one per item` : `${upTo} of ${MAX_DELEGATIONS} delegations`;
   const rows = runs.map((r) => runRow(r, size));
   const verified = runs.filter((r) => r.verified !== null);
   if (verified.length > 0) {
@@ -163,7 +166,7 @@ function Delegation({ part, size }: { readonly part: EveToolPart; readonly size:
   }
   return (
     <>
-      <HatsCard label={size === "wide" ? `Clara changed hats · ${upTo} of ${MAX_DELEGATIONS} delegations` : "Clara changed hats"} rows={rows} size={size} />
+      <HatsCard label={size === "wide" ? `Clara changed hats · ${count}` : "Clara changed hats"} rows={rows} size={size} />
       <PlaceLink link={placeOf(task, runs)} size={size} />
     </>
   );
