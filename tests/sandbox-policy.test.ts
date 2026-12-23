@@ -22,4 +22,19 @@ describe("sandbox network policy", () => {
     await applyBasePolicy({} as never);
     expect(applied).toEqual([baseNetworkPolicy]);
   });
+
+  it("works with Docker, which takes only everything or nothing, but never hides another failure", async () => {
+    const applied: unknown[] = [];
+    const docker = {
+      setNetworkPolicy: async (p: unknown) => {
+        if (typeof p !== "string") throw new Error('The local Docker sandbox provider supports only the "allow-all" and "deny-all" network policies.');
+        applied.push(p);
+      },
+    } as never;
+    await applyBasePolicy(docker, {});
+    expect(applied).toEqual([]);
+    await applyBasePolicy(docker, { CLARA_SANDBOX_NETWORK: "off" });
+    expect(applied).toEqual(["deny-all"]);
+    await expect(applyBasePolicy({ setNetworkPolicy: async () => Promise.reject(new Error("timeout")) } as never)).rejects.toThrow("timeout");
+  });
 });

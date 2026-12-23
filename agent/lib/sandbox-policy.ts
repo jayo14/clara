@@ -52,11 +52,31 @@ type PolicySandbox = SandboxSession & {
   setNetworkPolicy(policy: SandboxNetworkPolicy, options?: { persist?: boolean }): Promise<void>;
 };
 
-export function supportsNetworkPolicy(sandbox: SandboxSession): sandbox is PolicySandbox {
+function hasPolicy(sandbox: SandboxSession): sandbox is PolicySandbox {
   return "setNetworkPolicy" in sandbox && typeof (sandbox as { setNetworkPolicy?: unknown }).setNetworkPolicy === "function";
 }
 
-/** Applies the base allow-list where the provider can enforce it. Safe to repeat. */
-export async function applyBasePolicy(sandbox: SandboxSession): Promise<void> {
-  if (supportsNetworkPolicy(sandbox)) await sandbox.setNetworkPolicy(baseNetworkPolicy);
+/**
+ * Limits a sandbox to the hosts in a policy. False when this provider can't tell hosts apart: Docker
+ * takes only everything or nothing, and says so with an error. Any other failure is thrown, so a
+ * provider that should enforce the list never runs without it.
+ */
+export async function applyHostPolicy(sandbox: SandboxSession, policy: SandboxNetworkPolicy, options?: { persist?: boolean }): Promise<boolean> {
+  if (!hasPolicy(sandbox)) return false;
+  try {
+    await sandbox.setNetworkPolicy(policy, options);
+    return true;
+  } catch (error) {
+    if (error instanceof Error && /supports only the "allow-all" and "deny-all" network policies/.test(error.message)) return false;
+    throw error;
+  }
+}
+
+/**
+ * Applies the base allow-list where the provider can enforce it. Safe to repeat. With Docker on the
+ * person's own machine the sandbox reaches the internet, unless CLARA_SANDBOX_NETWORK is "off".
+ */
+export async function applyBasePolicy(sandbox: SandboxSession, env: Record<string, string | undefined> = process.env): Promise<void> {
+  const limited = await applyHostPolicy(sandbox, baseNetworkPolicy);
+  if (!limited && hasPolicy(sandbox) && env.CLARA_SANDBOX_NETWORK === "off") await sandbox.setNetworkPolicy("deny-all");
 }
