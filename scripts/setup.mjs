@@ -52,10 +52,17 @@ const added = save({
 say(added.length > 0 ? `✓ Settings: added ${added.join(", ")} to .env.local` : "✓ Settings: .env.local is complete");
 
 const docker = quiet("docker", ["info"]);
+const startDocker = (() => {
+  const installed = !spawnSync("docker", ["--version"], { stdio: "ignore" }).error;
+  if (process.platform === "linux") {
+    return installed ? "Docker is installed but not answering. Start it (sudo systemctl start docker), and if your account can't use it yet: sudo usermod -aG docker $USER, then sign in again" : "Install Docker (https://docs.docker.com/engine/install)";
+  }
+  return installed ? "Open Docker Desktop and wait until it says it's running" : "Install Docker Desktop (https://docs.docker.com/get-started/get-docker) and open it";
+})();
 let env = readEnv(text);
 if (!env.DATABASE_URL || env.CLARA_POSTGRES_PASSWORD) {
   if (!docker) {
-    stop("Clara needs a database. Start Docker and run this again, or put the address of a Postgres database in .env.local as DATABASE_URL (Neon has a free plan).");
+    stop(`Clara needs a database. ${startDocker}, then run this again. Or put the address of a Postgres database in .env.local as DATABASE_URL (Neon has a free plan).`);
   }
   const password = env.CLARA_POSTGRES_PASSWORD || randomBytes(18).toString("hex");
   save({
@@ -97,5 +104,5 @@ else {
     say("• Model: get a free Gemini key at https://aistudio.google.com/apikey and paste it in Settings → API keys once Clara is running.");
   }
 }
-if (!docker) say("• Sandbox: Docker isn't running, so Clara can't run commands, use her browser or build files. Start Docker before `npm run clara`.");
+if (!docker) say(`• Sandbox: Docker isn't running, so Clara can't run commands, use her browser or build files. ${startDocker} before you start Clara.`);
 say("\nReady. Start Clara with: npm run clara");
