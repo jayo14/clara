@@ -11,6 +11,8 @@ import {
 import { audit, type BridgeConfig, checkServerUrl, loadGrants, loadIdentity, saveIdentity } from "./config";
 import { summarise } from "./grants";
 import { runOperation } from "./ops";
+import { ScreenControl } from "./screen/control";
+import { screenDriver } from "./screen/drivers";
 
 /** The bridge's side of the protocol: it only ever connects out to the Clara server. */
 
@@ -70,6 +72,7 @@ export async function serve(home: string, options: ServeOptions = {}): Promise<v
   const { config, privateKey } = identity;
   let reported = await reportGrants(config, privateKey, home);
   let backoff = 1000;
+  const screen = new ScreenControl(screenDriver(), { log });
   while (!options.signal?.aborted) {
     try {
       const current = JSON.stringify(summarise(await loadGrants(home)));
@@ -85,9 +88,9 @@ export async function serve(home: string, options: ServeOptions = {}): Promise<v
         if (!parsed.success) {
           result = { ok: false, code: "invalid", error: "The bridge doesn't recognise that operation." };
         } else {
-          result = await runOperation(await loadGrants(home), parsed.data);
+          result = await runOperation(await loadGrants(home), parsed.data, screen);
         }
-        const summary = parsed.success ? `${parsed.data.op} ${parsed.data.root}` : "invalid";
+        const summary = parsed.success ? `${parsed.data.op}${"root" in parsed.data ? ` ${parsed.data.root}` : ""}` : "invalid";
         log(`${new Date().toLocaleTimeString()} ${summary} → ${result.ok ? "ok" : `${result.code}: ${result.error}`}`);
         await audit(home, { operation: item.id, op: parsed.success ? parsed.data : null, ok: result.ok, code: result.ok ? undefined : result.code });
         let body = JSON.stringify(result);

@@ -12,6 +12,8 @@
     "dev": "eve dev",
     "eval": "eve eval",
     "start": "eve start",
+    "setup": "node scripts/setup.mjs",
+    "clara": "node scripts/clara.mjs",
     "typecheck": "tsc",
     "test": "vitest run",
     "dev:web": "next dev apps/web",
@@ -20,11 +22,14 @@
     "dev:all": "vercel dev --local",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "build:bridge": "esbuild apps/bridge/src/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=apps/bridge/dist/clara-bridge.mjs --banner:js='#!/usr/bin/env node'"
+    "bridge": "npm run -s build:bridge && node apps/bridge/dist/clara-bridge.mjs",
+    "build:bridge": "node apps/bridge/build.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.126",
+    "@ai-sdk/google": "^4.0.148",
     "@ai-sdk/openai": "^4.0.142",
+    "@ai-sdk/openai-compatible": "^3.0.111",
     "@eve/agent-browser": "^0.4.1",
     "@shadcn/react": "^0.3.1",
     "@shikijs/core": "^4.6.0",
@@ -77,6 +82,6 @@
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": "26.x"
+    "node": ">=24"
   }
 }

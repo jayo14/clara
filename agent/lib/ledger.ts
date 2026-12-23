@@ -9,6 +9,8 @@ export interface DelegationLedger {
   calls: number;
   /** Agents started per assignment id, retries included. Bounded by MAX_ATTEMPTS_PER_ASSIGNMENT. */
   attempts?: Record<string, number>;
+  /** Agents started by wide runs, which have a budget of their own. */
+  wide?: number;
 }
 
 export const delegationLedger = defineState<DelegationLedger>("clara.delegation-ledger", () => ({

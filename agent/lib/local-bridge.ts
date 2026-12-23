@@ -1,4 +1,4 @@
-import type { BridgeOperation, BridgeResult, GrantSummary } from "../../shared/bridge/protocol";
+import { type BridgeOperation, type BridgeResult, type GrantSummary, isScreenOperation } from "../../shared/bridge/operations";
 
 /**
  * Clara's side of the local bridge (ADR 0011), pure. The device enforces every grant itself; these
@@ -41,6 +41,9 @@ export function precheck(device: KnownDevice, op: BridgeOperation, nowMs: number
   if (!isOnline(device, nowMs)) {
     return `${device.name} isn't connected. Ask the person to run \`clara-bridge start\` on it.`;
   }
+  if (isScreenOperation(op)) {
+    return device.grants.screen ? null : `Screen control is off on ${device.name}. The person allows each app there with \`clara-bridge screen allow <app>\` (\`clara-bridge screen apps\` lists the open ones).`;
+  }
   const root = device.grants.roots.find((r) => r.name === op.root);
   if (!root) {
     const names = device.grants.roots.map((r) => r.name);
@@ -51,7 +54,7 @@ export function precheck(device: KnownDevice, op: BridgeOperation, nowMs: number
 
 /** How long Clara waits for each kind of operation. Commands may run for up to two minutes. */
 export function operationTtlMs(op: BridgeOperation): number {
-  if (op.op === "cmd.run") return 4 * 60_000;
+  if (op.op === "cmd.run" || op.op === "cmd.shell") return 4 * 60_000;
   if (op.op === "git.push" || op.op === "git.commit") return 3 * 60_000;
   return 2 * 60_000;
 }
@@ -68,11 +71,13 @@ export function devicesForModel(devices: readonly KnownDevice[], nowMs: number) 
     id: d.id,
     name: d.name,
     online: isOnline(d, nowMs),
+    ...(d.grants.screen ? { screenApps: d.grants.screen.apps } : {}),
     folders: d.grants.roots.map((r) => ({
       name: r.name,
       write: r.write,
       git: r.git,
       push: r.gitPush,
+      ...(r.shell ? { shell: true } : {}),
       commands: r.commands.map((c) => c.join(" ")),
     })),
   }));

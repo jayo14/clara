@@ -115,7 +115,7 @@ export function taskProgress(plan: TaskPlan | null, runs: readonly { status: Age
 
 /** The person's tasks, newest first. */
 export async function listTasks(db: Db, ownerId: string, limit = 200): Promise<Task[]> {
-  const chats = await db.select().from(chat).where(eq(chat.ownerId, ownerId)).orderBy(desc(chat.updatedAt)).limit(limit);
+  const chats = await db.select().from(chat).where(and(eq(chat.ownerId, ownerId), eq(chat.quiet, false))).orderBy(desc(chat.updatedAt)).limit(limit);
   if (chats.length === 0) return [];
   const runs = await db
     .select({ sessionId: agentRun.sessionId, target: agentRun.target, status: agentRun.status })

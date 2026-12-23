@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
-import type { BridgeErrorCode, BridgeOperation } from "../../../shared/bridge/protocol";
+import { basename, dirname, isAbsolute, parse, relative, resolve, sep } from "node:path";
+import type { BridgeErrorCode, FolderOperation } from "../../../shared/bridge/protocol";
+import { classifyCommand } from "../../../shared/commands";
 import type { GrantedRoot, Grants } from "./grants";
 
 /**
@@ -27,11 +28,13 @@ const ALLOWED_DESPITE_PATTERN = /^\.env\.(example|sample|template)$/i;
 
 export function isProtectedPath(relPath: string): boolean {
   const parts = relPath.split(/[\\/]+/).filter((p) => p && p !== ".");
-  if (parts.some((p) => PROTECTED_SEGMENTS.has(p))) return true;
-  const name = parts.at(-1) ?? "";
-  if (ALLOWED_DESPITE_PATTERN.test(name)) return false;
-  return PROTECTED_FILES.some((re) => re.test(name));
+  return parts.some((p, i) => [p, windowsName(p)].some((name) => PROTECTED_SEGMENTS.has(name.toLowerCase()) || (i === parts.length - 1 && isProtectedFile(name))));
 }
+
+const isProtectedFile = (name: string) => !ALLOWED_DESPITE_PATTERN.test(name) && PROTECTED_FILES.some((re) => re.test(name));
+
+/** The file Windows opens for this name: it reads "name:stream" as "name" and drops trailing dots and spaces. */
+const windowsName = (name: string) => name.replace(/:.*$/, "").replace(/[. ]+$/, "");
 
 export function findRoot(grants: Grants, name: string): PolicyDecision<GrantedRoot> {
   const root = grants.roots.find((r) => r.name === name);
@@ -43,13 +46,18 @@ function within(base: string, target: string): boolean {
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
 
+/** A whole disk, or a folder that holds the person's home folder. Too much to share. */
+export function tooBroad(path: string, home: string): boolean {
+  return parse(path).root === path || within(path, home);
+}
+
 /** The real path of `p`, or of its nearest existing ancestor joined with the rest. */
 function realpathLenient(p: string): string {
   let current = p;
   const tail: string[] = [];
   for (;;) {
     try {
-      return resolve(realpathSync(current), ...tail.reverse());
+      return resolve(realpathSync.native(current), ...tail.reverse());
     } catch {
       const parent = dirname(current);
       if (parent === current) return p;
@@ -67,9 +75,11 @@ export function resolveInRoot(root: GrantedRoot, relPath: string): PolicyDecisio
   const abs = resolve(base, relPath);
   if (!within(base, abs)) return deny("outside_root", "That path is outside the shared folder.");
   // Follow symlinks: a link inside the folder must not lead outside it.
-  if (!within(base, realpathLenient(abs))) return deny("outside_root", "That path links outside the shared folder.");
+  const real = realpathLenient(abs);
+  if (!within(base, real)) return deny("outside_root", "That path links outside the shared folder.");
   const rel = relative(base, abs).split(sep).join("/") || ".";
-  if (isProtectedPath(rel)) return deny("protected_path", "That file holds credentials or git internals, which the bridge never shares.");
+  // The real path too: a link, or a short Windows name such as GIT~1, can stand for a protected file.
+  if (isProtectedPath(rel) || isProtectedPath(relative(base, real))) return deny("protected_path", "That file holds credentials or git internals, which the bridge never shares.");
   return { ok: true, value: { abs, rel } };
 }
 
@@ -84,7 +94,7 @@ export function commandAllowed(root: GrantedRoot, argv: readonly string[]): bool
 }
 
 /** Checks an operation against the grants before anything runs. */
-export function authorise(grants: Grants, op: BridgeOperation): PolicyDecision<GrantedRoot> {
+export function authorise(grants: Grants, op: FolderOperation): PolicyDecision<GrantedRoot> {
   const found = findRoot(grants, op.root);
   if (!found.ok) return found;
   const root = found.value;
@@ -99,6 +109,9 @@ export function authorise(grants: Grants, op: BridgeOperation): PolicyDecision<G
       return commandAllowed(root, op.argv)
         ? found
         : deny("not_granted", `"${op.argv.join(" ")}" isn't an allowed command in "${root.name}". The person can allow it with: clara-bridge allow ${root.name} -- ${op.argv.join(" ")}`);
+    case "cmd.shell":
+      if (!root.shell) return deny("not_granted", `A shell isn't allowed in "${root.name}". The person can allow it by sharing the folder again with --shell.`);
+      return classifyCommand(op.command) === "destructive" ? deny("not_granted", "The bridge never runs commands that wipe or shut down the computer.") : found;
     case "git.status":
     case "git.diff":
     case "git.log":

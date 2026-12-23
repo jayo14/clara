@@ -35,6 +35,17 @@ describe("authEnvFromProcess", () => {
   });
 });
 
+describe("a personal Clara", () => {
+  it("lets only its owners make an account", async () => {
+    const { owners } = authEnvFromProcess({ BETTER_AUTH_SECRET: "s".repeat(32), CLARA_OWNER_EMAILS: " Ada@example.com, " });
+    expect(owners).toEqual(["ada@example.com"]);
+    const auth = createAuth(await testDb(), { ...env, owners });
+    const join = (email: string) => auth.api.signUpEmail({ body: { email, password: "correct horse battery 9", name: "A" }, asResponse: true });
+    expect((await join("eve@example.com")).status).toBe(403);
+    expect((await join("ada@example.com")).status).toBe(200);
+  });
+});
+
 describe("webSessionAuth", () => {
   it("maps a signed-in web session to a user principal", async () => {
     const { auth, cookie } = await signUp();

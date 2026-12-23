@@ -72,7 +72,10 @@ Read `ARCHITECTURE.md` before changing anything under `agent/`. Product intent l
 
 ## Agents
 
-- Clara (root) is the only agent that spawns work, and only through `agent/tools/delegate.ts`.
+- Clara (root) is the only agent that spawns work, and only through `agent/tools/delegate.ts` and
+  `agent/tools/wide_run.ts` (ADR 0014).
+- A tool's input schema is one plain object at the top level. Some providers refuse a union there.
+- A workflow tool's body can't import Node APIs, even indirectly. Only `npm run build` shows it.
 - Every specialist under `agent/subagents/` sets `tool: false`, `defaultTools: false`, a
   `limits.sessionUsage` ceiling, and only the tool files it needs. Register its toolset in
   `SPECIALISTS` (`agent/lib/contracts.ts`).

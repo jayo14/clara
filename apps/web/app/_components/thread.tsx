@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { HatAvatar, type HatName } from "@/components/clara/hat";
 import { LiveDot } from "@/components/clara/ui";
-import { callLine, parseComment } from "@/lib/activity";
+import { callLine, parseComment, toolParts } from "@/lib/activity";
 import { surfaceFor, type View } from "@/lib/work-types";
 import { cn } from "@/lib/utils";
 import { ApprovalCard, CommentCard, FileCard, HatsCard, runRow, type Size } from "./cards";
@@ -119,7 +119,7 @@ function Parts({ message, size, hat, shownFiles, skipText = false }: { readonly 
         if (part.request.signIn) return <SignInPrompt key={key} part={part} />;
         return part.request.kind === "question" ? <QuestionRequest answer={part.answer} canRespond={task.canRespond(part.interactionId)} interaction={part} key={key} onAnswers={task.answer} /> : null;
       case "tool": {
-        if (part.name === "delegate") return <Delegation key={key} part={part} size={size} />;
+        if (part.name === "delegate" || part.name === "wide_run") return <Delegation key={key} part={part} size={size} />;
         if (part.name === "publish_artifact") {
           const id = fileId(part);
           // The card shows the file as it is now, so an earlier version isn't offered twice.
@@ -154,7 +154,10 @@ function Delegation({ part, size }: { readonly part: EveToolPart; readonly size:
   const runs = task.work.runs.filter((r) => r.callId === part.callId);
   // The run view draws the batch itself, and the computer view shows its steps.
   if (runs.length === 0 || task.view === "run" || task.view === "computer") return null;
-  const upTo = task.work.runs.findLastIndex((r) => r.callId === part.callId) + 1;
+  const wide = new Set(toolParts(task.messages).flatMap((p) => (p.name === "wide_run" ? [p.callId] : [])));
+  const upTo = task.work.runs.filter((r) => !wide.has(r.callId)).findLastIndex((r) => r.callId === part.callId) + 1;
+  // A wide run has its own allowance, so it isn't counted against the delegations.
+  const count = part.name === "wide_run" ? `${runs.length} agents, one per item` : `${upTo} of ${MAX_DELEGATIONS} delegations`;
   const rows = runs.map((r) => runRow(r, size));
   const verified = runs.filter((r) => r.verified !== null);
   if (verified.length > 0) {
@@ -163,7 +166,7 @@ function Delegation({ part, size }: { readonly part: EveToolPart; readonly size:
   }
   return (
     <>
-      <HatsCard label={size === "wide" ? `Clara changed hats · ${upTo} of ${MAX_DELEGATIONS} delegations` : "Clara changed hats"} rows={rows} size={size} />
+      <HatsCard label={size === "wide" ? `Clara changed hats · ${count}` : "Clara changed hats"} rows={rows} size={size} />
       <PlaceLink link={placeOf(task, runs)} size={size} />
     </>
   );
@@ -223,7 +226,7 @@ function Working({ size }: { readonly size: Size }) {
 function doing(parts: readonly EveMessagePart[], now: Activity | undefined): string {
   const tool = parts.findLast((p): p is EveToolPart => p.type === "tool");
   const line = tool ? callLine(tool) : null;
-  if (tool?.name === "delegate" && line?.state === "working") return "Agents are working";
+  if ((tool?.name === "delegate" || tool?.name === "wide_run") && line?.state === "working") return "Agents are working";
   if (line?.state === "working") return `${line.verb} ${line.target}`.trim();
   if (now?.kind === "compacting") return "Tidying up the conversation";
   return "Thinking";

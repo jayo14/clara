@@ -1,5 +1,6 @@
 import type { ConversationAgentSession } from "eve/client";
 import type { EveMessage, EveToolPart, Interaction } from "eve/react";
+import { wideItemsOf } from "../../../shared/wide";
 import type { ChangeView, RunView } from "./work-types";
 
 /* Reads tool calls and requests into the short lines the task screens show. Pure. */
@@ -76,6 +77,7 @@ const VERBS: Record<string, string> = {
   glob: "Find",
   web_fetch: "Fetch",
   web_search: "Search",
+  search_web: "Search",
   repo_clone: "Clone",
   repo_push: "Push",
   repo_open_pr: "Pull request",
@@ -88,7 +90,15 @@ const VERBS: Record<string, string> = {
   local_write: "Write",
   local_run: "Run",
   local_git: "Git",
+  local_shell: "Run",
+  local_screen: "Use",
 };
+
+/** A shell command, or the argv of one the person allowed in advance. */
+function commandLine(input: unknown): string {
+  const argv = isRecord(input) && Array.isArray(input.argv) ? input.argv.join(" ") : "";
+  return text(input, "command") || argv;
+}
 
 /** One tool call as a line, or null for calls that are only bookkeeping. */
 export function callLine(part: EveToolPart): CallLine | null {
@@ -117,13 +127,14 @@ export function callLine(part: EveToolPart): CallLine | null {
       return { ...line, target: shortPath(text(input, "filePath")), note: content ? plural(content.replace(/\n$/, "").split("\n").length, "line") : "" };
     }
     case "bash":
+    case "local_shell":
     case "local_run": {
       const all = stripAnsi(`${text(output, "stdout")}\n${text(output, "stderr")}`).trim();
       const tests = testSummary(all);
       const exit = number(output, "exitCode");
       return {
         ...line,
-        target: text(input, "command").replace(/^cd\s+\S+\s*&&\s*/, "").split("\n")[0] ?? "",
+        target: commandLine(input).replace(/^cd\s+\S+\s*&&\s*/, "").split("\n")[0] ?? "",
         note: tests ? (tests.failed > 0 ? `${tests.failed} failed` : `${tests.passed} passed`) : exit ? `exit ${exit}` : "",
         output: all.split("\n").filter((l) => l.trim()).slice(-3),
         state: state === "done" && exit ? "failed" : state,
@@ -132,12 +143,14 @@ export function callLine(part: EveToolPart): CallLine | null {
     case "web_fetch":
       return { ...line, target: text(input, "url").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") };
     case "web_search":
+    case "search_web":
       return { ...line, target: text(input, "query") };
     case "grep":
     case "glob":
       return { ...line, target: text(input, "pattern") };
     case "computer":
-      return { ...line, target: text(input, "step") };
+    case "local_screen":
+      return { ...line, target: text(input, "step"), note: isRecord(output) && output.ok === false ? text(output, "error") : "" };
     case "canvas":
       return text(input, "action") === "list" ? null : { ...line, target: text(output, "name") || text(input, "name") || text(input, "text") };
     case "publish_artifact":
@@ -191,11 +204,22 @@ export function describeAsk(ask: Pick<Interaction, "request" | "call">, changes:
     case "repo_comment":
       return { ...external, detail: `Comment on ${repo}: ${text(input, "body")}` };
     case "bash":
+      return { title: "Run this command?", detail: commandLine(input), command: true };
     case "local_run":
-      return { title: "Run this command?", detail: text(input, "command"), command: true };
+    case "local_shell":
+      return { title: "Run this on your computer?", detail: commandLine(input), command: true };
+    case "local_screen": {
+      if (text(input, "action") !== "start") return { title: "Approve this step on your computer?", detail: `${text(input, "description") || text(input, "step")}. It can't be undone from here.`, command: false };
+      const apps = isRecord(input) && Array.isArray(input.apps) ? input.apps.join(", ") : "";
+      return { title: "Let Clara use your computer?", detail: `${text(input, "goal")}. She'll see and use ${apps} for up to ${plural(number(input, "minutes") ?? 15, "minute")}. Move your mouse to interrupt her.`, command: false };
+    }
     case "delegate": {
       const jobs = isRecord(input) && Array.isArray(input.assignments) ? input.assignments.length : 0;
       return { title: "Start this run?", detail: jobs > 0 ? `${plural(jobs, "job")}. Look over the plan first if you like.` : ask.request.prompt, command: false, review: "run" };
+    }
+    case "wide_run": {
+      const jobs = wideItemsOf(input).length;
+      return { title: "Start this wide run?", detail: `${plural(jobs, "agent")}, one for each item. Look over the list first if you like.`, command: false, review: "run" };
     }
     case "computer":
       return { title: text(input, "action") === "press" ? "Approve this step?" : "Approve this click?", detail: `${text(input, "description") || text(input, "step")}. It can't be undone from here.`, command: false, review: "computer" };

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 const PAGES = [
   { href: "/settings/keys", label: "API keys" },
+  { href: "/settings/routines", label: "Routines" },
   { href: "/settings/autonomy", label: "Autonomy" },
   { href: "/settings/memory", label: "Memory" },
   { href: "/settings/devices", label: "Devices" },

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { atMinutes, clock, duration, minutesInto, weekdayShort } from "@shared/schedule-view";
+import { type Repeat, repeatLabel } from "@shared/repeat";
 import { outlineClass, primaryClass } from "@/components/clara/ui";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +17,12 @@ export interface NewEntry {
   readonly minutes?: number;
 }
 
+const REPEATS: Record<string, Repeat> = {
+  day: { every: "day" },
+  weekday: { every: "weekday" },
+  week: { every: "week" },
+  month: { every: "month" },
+};
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 210, 240, 360, 480];
 const field = "flex flex-col gap-1.5 font-semibold text-[13px]";
 const control = "h-11 rounded-[14px] border border-input bg-card px-3.5 font-normal text-[14px]";
@@ -81,6 +88,7 @@ export function AddDialog({ initial, timeZone, onClose }: { readonly initial: Ne
         allDay: kind === "event" && allDay,
         dueAt: kind === "todo" && due ? atMinutes(due, 23 * 60 + 59, timeZone).toISOString() : null,
         prompt: kind === "clara" ? text("prompt") : null,
+        repeat: kind === "clara" ? (REPEATS[text("repeat")] ?? null) : null,
       });
       if (result.ok) onClose();
       else setError(result.message);
@@ -134,6 +142,19 @@ export function AddDialog({ initial, timeZone, onClose }: { readonly initial: Ne
             All day
           </label>
         ) : null}
+        {kind === "clara" ? (
+          <label className={field}>
+            Repeat
+            <select className={control} defaultValue="" name="repeat">
+              <option value="">Just once</option>
+              {Object.entries(REPEATS).map(([id, r]) => (
+                <option key={id} value={id}>
+                  {repeatLabel(r)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         {kind === "todo" ? (
           <label className={field}>
             Due
@@ -185,6 +206,7 @@ export function EntryDialog({ entry, timeZone, onClose, onToggle }: { readonly e
           <span className="text-[14px] text-muted-foreground">
             {entry.allDay && entry.day ? `${weekdayShort(entry.day)} · all day` : minutes === null || !entry.day ? `Not scheduled · ${duration(entry.minutes)}` : `${weekdayShort(entry.day)} · ${clock(minutes)} · ${duration(entry.minutes)}`}
             {entry.state ? ` · ${entry.state}` : ""}
+            {entry.repeats ? ` · ${entry.repeats}` : ""}
           </span>
           {entry.note ? <p className="text-[14px] leading-[1.5]">{entry.note}</p> : null}
           {entry.prompt ? <p className="max-h-40 overflow-y-auto rounded-[16px] bg-panel px-4 py-3 text-[13.5px] leading-[1.5]">{entry.prompt}</p> : null}
@@ -213,7 +235,7 @@ export function EntryDialog({ entry, timeZone, onClose, onToggle }: { readonly e
         <div className="flex flex-wrap items-center gap-2.5">
           {entry.google ? null : (
             <button className={cn(outlineClass, "px-4.5 py-2.25 text-[13.5px]")} disabled={pending} onClick={() => run(() => removeItemAction(entry.id))} type="button">
-              Delete
+              {entry.repeats && entry.movable ? "Delete and stop repeating" : "Delete"}
             </button>
           )}
           {entry.kind === "todo" ? (

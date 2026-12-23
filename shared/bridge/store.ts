@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNull, like, lt, or, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { bridgeDevice, bridgeNonce, bridgeOperation, bridgePairing } from "../db/schema";
 import { type BridgeOperation, type BridgeResult, type GrantSummary, parsePublicKey, SIGNATURE_MAX_SKEW_MS, sha256Hex } from "./protocol";
@@ -246,6 +246,14 @@ export async function operationOutcome(db: Db, ownerId: string, operationId: str
   if (!row) return { status: "missing" };
   if (row.status === "done") return { status: "done", result: row.result as BridgeResult };
   return { status: row.status };
+}
+
+/** Removes a screenshot from a finished operation once Clara has it. */
+export async function forgetPicture(db: Db, ownerId: string, operationId: string): Promise<void> {
+  await db
+    .update(bridgeOperation)
+    .set({ result: sql`${bridgeOperation.result} #- '{data,image}'` })
+    .where(and(eq(bridgeOperation.id, operationId), eq(bridgeOperation.ownerId, ownerId), like(bridgeOperation.op, "screen.%")));
 }
 
 /** Gives up on an operation that its device didn't answer in time. */

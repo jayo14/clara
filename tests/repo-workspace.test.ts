@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { cloneRepository, openPullRequest, pushBranch, repositoryChecks, shq, type GitHubApi, type RepoShell } from "../agent/lib/repo-workspace";
+import { HAS_SANDBOX_SHELL } from "./helpers/sandbox";
 
 /**
  * Real git against a local bare repository standing in for github.com: `insteadOf` rewrites
@@ -63,7 +64,7 @@ beforeEach(() => {
   env = setup();
 });
 
-describe("repository workspace", () => {
+describe.runIf(HAS_SANDBOX_SHELL)("repository workspace", () => {
   it("clones onto a feature branch with the user's commit identity", async () => {
     const result = await cloneRepository(env, { repo: "https://github.com/acme/widgets", branch: "clara/fix-typo" });
     expect(result).toMatchObject({ ok: true, path: "repos/acme/widgets", defaultBranch: "main", branch: "clara/fix-typo", resumed: false });
@@ -124,7 +125,7 @@ describe("repository workspace", () => {
 });
 
 describe("shq", () => {
-  it("quotes values for the shell", () => {
+  it.runIf(HAS_SANDBOX_SHELL)("quotes values for the shell", () => {
     expect(shq("a'b")).toBe(`'a'\\''b'`);
     expect(execSync(`printf %s ${shq("$(id) ; 'x'")}`, { encoding: "utf8" })).toBe("$(id) ; 'x'");
   });

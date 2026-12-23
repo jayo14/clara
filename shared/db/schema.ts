@@ -1,4 +1,6 @@
 import { boolean, customType, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import type { Repeat } from "../repeat";
+import type { RoutineId } from "../routines";
 
 /*
  * Clara's application database. eve owns sessions, messages and execution state;
@@ -98,6 +100,8 @@ export const userSettings = pgTable("user_settings", {
   preferredProvider: text("preferred_provider"),
   /** autonomous | cautious | supervised (shared/autonomy.ts). Null means the default. */
   autonomy: text("autonomy"),
+  /** ntfy topic for notifications on the person's phone. Null means none. */
+  pushTopic: text("push_topic"),
   /** IANA name, kept by the web client from the browser. Null means unknown; read as UTC. */
   timezone: text("timezone"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -143,6 +147,8 @@ export const chat = pgTable(
     /** Why the last turn failed, in words for the person. */
     failure: text("failure"),
     plan: jsonb("plan").$type<TaskPlan>(),
+    /** A routine that has nothing to say yet. Kept out of every list until it does. */
+    quiet: boolean("quiet").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -371,10 +377,35 @@ export const scheduleItem = pgTable(
     runState: text("run_state").$type<"scheduled" | "starting" | "started" | "failed">(),
     runError: text("run_error"),
     sessionId: text("session_id"),
+    /** How it repeats (shared/repeat.ts). Only the next occurrence exists; starting it adds the one after. */
+    repeat: jsonb("repeat").$type<Repeat>(),
+    /** The first occurrence's id, shared by all of them. */
+    seriesId: text("series_id"),
+    /** One of Clara's own routines (shared/routines.ts), whose request is written when it runs. */
+    routine: text("routine").$type<RoutineId>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("schedule_owner_idx").on(t.ownerId, t.startsAt), index("schedule_due_idx").on(t.kind, t.runState, t.startsAt)],
+  (t) => [index("schedule_session_idx").on(t.sessionId), index("schedule_owner_idx").on(t.ownerId, t.startsAt), index("schedule_due_idx").on(t.kind, t.runState, t.startsAt)],
+);
+
+/** What Clara wants the person to know when they aren't looking at the chat. */
+export const notification = pgTable(
+  "notification",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The chat it came from. */
+    sessionId: text("session_id"),
+    kind: text("kind").$type<"update" | "needs_you" | "problem">().notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (t) => [index("notification_owner_idx").on(t.ownerId, t.createdAt)],
 );
 
 /** How far one connected app may go. `askBefore` only ever adds approvals. */

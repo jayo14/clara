@@ -11,9 +11,10 @@ import { addDesignItem, applyCanvasEdit, CanvasEditSchema, listDesign, patchDesi
 import { markRepoChange, repoChanges, saveRepoChange } from "../shared/repo-changes";
 import { createShare, openShare, revokeShares } from "../shared/share";
 import { addUser, testDb } from "./helpers/db";
+import { HAS_SANDBOX_SHELL } from "./helpers/sandbox";
 
 describe("the code view", () => {
-  it("reads a branch's commits and diff from a real repository", async () => {
+  it.runIf(HAS_SANDBOX_SHELL)("reads a branch's commits and diff from a real repository", async () => {
     const root = mkdtempSync(join(tmpdir(), "clara-snapshot-"));
     try {
       const git = (cwd: string, ...args: string[]) =>

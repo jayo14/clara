@@ -1,9 +1,11 @@
-import { and, asc, eq, gte, isNull, lt, lte, or } from "drizzle-orm";
+import { and, asc, eq, gte, isNotNull, isNull, lt, lte, or } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import type { Db } from "./db/client";
 import { scheduleItem } from "./db/schema";
-import { fromZoned, zonedParts } from "./time";
+import { nextOccurrence, type Repeat, RepeatSchema } from "./repeat";
+import { ROUTINES, type RoutineId } from "./routines";
+import { fromZoned, getTimezone, validTimezone, zonedParts } from "./time";
 
 /**
  * The person's schedule: events, to dos, and work Clara does at a set time. The agent starts due work
@@ -22,7 +24,9 @@ export const ScheduleInputSchema = z
     allDay: z.boolean().default(false),
     dueAt: z.iso.datetime({ offset: true }).nullable().default(null),
     prompt: z.string().trim().max(4000).nullable().default(null),
+    repeat: RepeatSchema.nullable().default(null),
   })
+  .refine((v) => v.repeat === null || v.kind === "clara", "Only Clara's work can repeat.")
   .refine((v) => v.kind === "todo" || v.startsAt !== null, "Pick a time.")
   .refine((v) => v.kind !== "clara" || Boolean(v.prompt), "Say what Clara should do.");
 export type ScheduleInput = z.input<typeof ScheduleInputSchema>;
@@ -31,11 +35,13 @@ const toDate = (iso: string | null) => (iso === null ? null : new Date(iso));
 
 export async function addItem(db: Db, ownerId: string, input: ScheduleInput): Promise<ScheduleItem> {
   const v = ScheduleInputSchema.parse(input);
+  const id = nanoid();
   const [row] = await db
     .insert(scheduleItem)
     .values({
       ...v,
-      id: nanoid(),
+      id,
+      seriesId: v.repeat ? id : null,
       ownerId,
       startsAt: toDate(v.startsAt),
       dueAt: toDate(v.dueAt),
@@ -116,12 +122,98 @@ export async function claimDue(db: Db, now = new Date()): Promise<ScheduleItem[]
     .returning();
 }
 
-export async function markStarted(db: Db, id: string, sessionId: string): Promise<void> {
-  await db.update(scheduleItem).set({ runState: "started", sessionId, runError: null, updatedAt: new Date() }).where(eq(scheduleItem.id, id));
+export async function markStarted(db: Db, id: string, sessionId: string, now = new Date()): Promise<void> {
+  await settle(db, id, { runState: "started", sessionId, runError: null }, now);
 }
 
-export async function markFailed(db: Db, id: string, reason: string): Promise<void> {
-  await db.update(scheduleItem).set({ runState: "failed", runError: reason.slice(0, 500), updatedAt: new Date() }).where(eq(scheduleItem.id, id));
+export async function markFailed(db: Db, id: string, reason: string, now = new Date()): Promise<void> {
+  await settle(db, id, { runState: "failed", runError: reason.slice(0, 500) }, now);
+}
+
+/**
+ * Closes one occurrence and puts the next one on the calendar, whether or not this one started: one
+ * bad morning doesn't end a daily brief. The next id comes from the series and the time, so doing
+ * this twice adds it once.
+ */
+async function settle(db: Db, id: string, outcome: Partial<typeof scheduleItem.$inferInsert>, now: Date): Promise<void> {
+  const [item] = await db.update(scheduleItem).set({ ...outcome, updatedAt: now }).where(eq(scheduleItem.id, id)).returning();
+  if (!item?.repeat || !item.startsAt) return;
+  const seriesId = item.seriesId ?? item.id;
+  const startsAt = nextOccurrence(item.repeat, item.startsAt, now, await getTimezone(db, item.ownerId));
+  await db
+    .insert(scheduleItem)
+    .values({
+      id: `${seriesId}:${startsAt.getTime()}`,
+      seriesId,
+      ownerId: item.ownerId,
+      kind: "clara",
+      title: item.title,
+      note: item.note,
+      prompt: item.prompt,
+      repeat: item.repeat,
+      routine: item.routine,
+      durationMinutes: item.durationMinutes,
+      startsAt,
+      runState: "scheduled",
+    })
+    .onConflictDoNothing();
+}
+
+// ── Routines ───────────────────────────────────────────────────────────────
+
+export interface RoutineSetting {
+  hour: number;
+  minute: number;
+  repeat: Repeat;
+  /** What the person wants Clara to keep in mind. */
+  note: string;
+}
+
+const nextRun = (ownerId: string, routine: RoutineId) =>
+  and(eq(scheduleItem.ownerId, ownerId), eq(scheduleItem.routine, routine), eq(scheduleItem.runState, "scheduled"));
+
+/** The routines that are on, each with its next run. */
+export async function activeRoutines(db: Db, ownerId: string): Promise<Partial<Record<RoutineId, ScheduleItem>>> {
+  const rows = await db
+    .select()
+    .from(scheduleItem)
+    .where(and(eq(scheduleItem.ownerId, ownerId), isNotNull(scheduleItem.routine), eq(scheduleItem.runState, "scheduled")))
+    .orderBy(asc(scheduleItem.startsAt));
+  return Object.fromEntries(rows.map((r) => [r.routine, r]));
+}
+
+/** Turns a routine on with these settings, or off with null. Only its future changes. */
+export async function setRoutine(db: Db, ownerId: string, routine: RoutineId, setting: RoutineSetting | null, now = new Date(), weekday?: number): Promise<void> {
+  const repeat = setting && RepeatSchema.parse(setting.repeat);
+  const timeZone = validTimezone(await getTimezone(db, ownerId));
+  await db.transaction(async (tx) => {
+    await tx.delete(scheduleItem).where(nextRun(ownerId, routine));
+    if (!setting || !repeat) return;
+    const today = zonedParts(now, timeZone);
+    // Counted from a moment in the past, so "every day at 8" can still start today.
+    const back = weekday === undefined ? 1 : ((today.weekday - weekday + 7) % 7) + 7;
+    const anchor = fromZoned({ year: today.year, month: today.month, day: today.day - back, hour: setting.hour, minute: setting.minute }, timeZone);
+    const id = nanoid();
+    await tx.insert(scheduleItem).values({
+      id,
+      seriesId: id,
+      ownerId,
+      kind: "clara",
+      title: ROUTINES[routine].title,
+      note: setting.note.trim().slice(0, 1000),
+      routine,
+      repeat,
+      durationMinutes: 15,
+      startsAt: nextOccurrence(repeat, anchor, now, timeZone),
+      runState: "scheduled",
+    });
+  });
+}
+
+/** The scheduled item a chat came from, if any. */
+export async function itemForSession(db: Db, ownerId: string, sessionId: string): Promise<ScheduleItem | null> {
+  const [row] = await db.select().from(scheduleItem).where(and(eq(scheduleItem.sessionId, sessionId), eq(scheduleItem.ownerId, ownerId))).limit(1);
+  return row ?? null;
 }
 
 // ── Suggestions ────────────────────────────────────────────────────────────

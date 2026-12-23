@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { OFFICE_TOOLKIT_PACKAGES, officeToolkitInstallCommand, prepareOfficeToolkit } from "../agent/lib/office-toolkit";
+import { HAS_SANDBOX_SHELL } from "./helpers/sandbox";
 
 describe("office toolkit", () => {
-  it("pins every generator and skips cleanly without npm", async () => {
+  it.runIf(HAS_SANDBOX_SHELL)("pins every generator and skips cleanly without npm", async () => {
     const cmd = officeToolkitInstallCommand();
     for (const [name, version] of Object.entries(OFFICE_TOOLKIT_PACKAGES)) expect(cmd).toContain(`${name}@${version}`);
     const dir = mkdtempSync(join(tmpdir(), "toolkit-"));

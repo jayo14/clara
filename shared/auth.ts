@@ -19,6 +19,8 @@ export interface AuthEnv {
   google?: { clientId: string; clientSecret: string };
   /** Absent when this deployment can't send email: addresses then go unverified. */
   sendEmail?: SendEmail;
+  /** On a personal Clara, the only addresses that may have an account. */
+  owners?: readonly string[];
 }
 
 export const CODE_MINUTES = 10;
@@ -38,7 +40,8 @@ export function authEnvFromProcess(env: NodeJS.ProcessEnv = process.env): AuthEn
       ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
       : undefined;
   const baseURL = env.BETTER_AUTH_URL ?? (env.VERCEL_URL ? `https://${env.VERCEL_URL}` : undefined);
-  return { secret, baseURL, github, google, sendEmail: emailFromEnv(env) };
+  const owners = (env.CLARA_OWNER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return { secret, baseURL, github, google, sendEmail: emailFromEnv(env), ...(owners.length > 0 ? { owners } : {}) };
 }
 
 export const GITHUB_SCOPES = ["read:user", "user:email", "repo"] as const;
@@ -59,6 +62,18 @@ export function createAuth(db: Db, env: AuthEnv, extra: Pick<BetterAuthOptions, 
       sendResetPassword: async ({ user: person, url }) => {
         if (!env.sendEmail) throw new EmailNotConfigured();
         await env.sendEmail(resetEmail(person.email, url, RESET_MINUTES));
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          // Covers every way in: password, Google and GitHub.
+          before: async (person) => {
+            if (env.owners && !env.owners.includes(person.email.toLowerCase())) {
+              throw new APIError("FORBIDDEN", { message: "This is a private Clara. Ask its owner to add your address." });
+            }
+          },
+        },
       },
     },
     emailVerification: { autoSignInAfterVerification: true },

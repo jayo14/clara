@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/clara/icons";
 import type { SidebarTasks } from "@/lib/sidebar";
 import { TASKS_CHANGED } from "@/lib/tasks-changed";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 const NAV: readonly { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Home", icon: "home" },
+  { href: "/inbox", label: "Inbox", icon: "bell" },
   { href: "/chats", label: "Chats", icon: "chat" },
   { href: "/tasks", label: "Tasks", icon: "task" },
   { href: "/agents", label: "Agents", icon: "person" },
@@ -31,7 +32,8 @@ export function Sidebar({
   readonly tasks: SidebarTasks;
 }) {
   const pathname = usePathname();
-  const { open, recents, started } = useTasks(initial, pathname);
+  const { open, unread, newest, recents, started } = useTasks(initial, pathname);
+  useDesktopNotice(newest);
   const [shown, setShown] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: closes the drawer after moving to another page
   useEffect(() => setShown(false), [pathname]);
@@ -74,6 +76,12 @@ export function Sidebar({
                     <span className="sr-only"> in progress</span>
                   </span>
                 ) : null}
+                {href === "/inbox" && unread > 0 ? (
+                  <span className="ml-auto rounded-full bg-honey px-2 py-0.5 font-semibold text-[11px] text-honey-ink">
+                    {unread}
+                    <span className="sr-only"> new</span>
+                  </span>
+                ) : null}
               </>
             );
             return href === "/" ? (
@@ -113,6 +121,21 @@ export function Sidebar({
   );
 }
 
+/** Shows a new notification on the desktop while Clara is open in a tab the person isn't looking at. */
+function useDesktopNotice(newest: SidebarTasks["newest"]) {
+  const seen = useRef(newest?.id);
+  useEffect(() => {
+    if (!newest || newest.id === seen.current) return;
+    seen.current = newest.id;
+    if (typeof Notification === "undefined" || Notification.permission !== "granted" || document.visibilityState === "visible") return;
+    const notice = new Notification("Clara", { body: newest.title, tag: newest.id });
+    notice.onclick = () => {
+      window.focus();
+      window.location.assign(newest.sessionId ? `/s/${encodeURIComponent(newest.sessionId)}` : "/inbox");
+    };
+  }, [newest]);
+}
+
 /** The task list, read again when a task starts, waits or ends. A chat started from Home keeps Home's path. */
 function useTasks(initial: SidebarTasks, pathname: string): SidebarTasks & { started: boolean } {
   const [latest, setLatest] = useState<SidebarTasks>();
@@ -130,7 +153,12 @@ function useTasks(initial: SidebarTasks, pathname: string): SidebarTasks & { sta
     };
     const onChange = () => void read();
     window.addEventListener(TASKS_CHANGED, onChange);
-    return () => window.removeEventListener(TASKS_CHANGED, onChange);
+    // Scheduled work and check-ins start without this page, so look now and then as well.
+    const timer = setInterval(onChange, 60_000);
+    return () => {
+      window.removeEventListener(TASKS_CHANGED, onChange);
+      clearInterval(timer);
+    };
   }, []);
   return { ...(latest ?? initial), started };
 }

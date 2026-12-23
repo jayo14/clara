@@ -2,7 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { decryptSecret, encryptSecret, secretAad, type KeyRing } from "./crypto";
 import type { Db } from "./db/client";
 import { providerKey, userSettings } from "./db/schema";
-import { checkKeyFormat, last4, normalizeKey, PROVIDER_PRIORITY, type ProviderId } from "./providers";
+import { checkKeyFormat, last4, normalizeKey, PROVIDER_IDS, PROVIDER_PRIORITY, type ProviderId } from "./providers";
+
+/** Stored as the preferred provider when someone picks this Clara's own local model over their keys. */
+export const LOCAL_CHOICE = "local";
 
 export interface StoredKeyInfo {
   provider: ProviderId;
@@ -68,11 +71,20 @@ export class KeyStore {
   }
 
   async getPreferredProvider(userId: string): Promise<ProviderId | null> {
-    const [row] = await this.db.select().from(userSettings).where(eq(userSettings.userId, userId));
-    return (row?.preferredProvider as ProviderId | null | undefined) ?? null;
+    const choice = await this.preference(userId);
+    return (PROVIDER_IDS as readonly string[]).includes(choice ?? "") ? (choice as ProviderId) : null;
   }
 
-  async setPreferredProvider(userId: string, provider: ProviderId | null): Promise<void> {
+  async prefersLocal(userId: string): Promise<boolean> {
+    return (await this.preference(userId)) === LOCAL_CHOICE;
+  }
+
+  private async preference(userId: string): Promise<string | null> {
+    const [row] = await this.db.select().from(userSettings).where(eq(userSettings.userId, userId));
+    return row?.preferredProvider ?? null;
+  }
+
+  async setPreferredProvider(userId: string, provider: ProviderId | typeof LOCAL_CHOICE | null): Promise<void> {
     await this.db
       .insert(userSettings)
       .values({ userId, preferredProvider: provider, updatedAt: new Date() })

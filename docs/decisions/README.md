@@ -18,3 +18,7 @@ Supersede rather than edit an accepted ADR.
 | [0011](0011-local-bridge.md) | The local bridge is an outbound-only CLI that enforces the person's grants on the device | Accepted |
 | [0012](0012-web-client-records-and-controls.md) | The web client reads small product records and controls runs through eve hooks | Accepted |
 | [0013](0013-computer-the-person-can-take-over.md) | Clara's computer is a sandboxed browser the person can watch and take over | Accepted |
+| [0014](0014-wide-runs.md) | Wide runs start one agent per item through `wide_run` | Accepted |
+| [0015](0015-proactive-work.md) | Proactive work is scheduled chats, an inbox and optional phone notifications | Accepted |
+| [0016](0016-free-and-local-models.md) | Clara runs on free model tiers or a local model, on the person's own machine | Accepted |
+| [0017](0017-control-of-the-persons-computer.md) | Control of the person's computer is per app, per chat and enforced on the device | Accepted |

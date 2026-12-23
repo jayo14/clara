@@ -1,0 +1,6 @@
+use_default_settings: true
+server:
+  limiter: false
+search:
+  # Clara reads JSON; SearXNG leaves it off by default.
+  formats: [html, json]
