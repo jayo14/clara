@@ -46,7 +46,10 @@ describe.runIf(process.env.CLARA_DESKTOP_TEST === "1")("a real desktop", { timeo
     expect(opened).toMatchObject({ ok: true });
     // TextEdit starts with a file picker or nothing; the others with an empty page.
     if (process.platform === "darwin") await done({ type: "key", key: "mod+n" });
+    if (process.platform === "darwin") execFileSync("pbcopy", { input: "the person's own" });
     await done({ type: "type", text: TEXT });
+    // On a Mac typing goes through the clipboard, and what was there comes back.
+    if (process.platform === "darwin") expect(execFileSync("pbpaste", { encoding: "utf8" })).toBe("the person's own");
     await done({ type: "key", key: "mod+a" });
     const seen = await done({ type: "key", key: "mod+c" });
     mkdirSync("desktop-shots", { recursive: true });

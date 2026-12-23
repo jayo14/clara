@@ -60,8 +60,7 @@ function run(argv) {
 }`;
 
 /** The input arrives as one JSON argument, so its text is never part of the script. */
-const INPUT = `ObjC.import('CoreGraphics'); ObjC.import('Foundation');
-ObjC.bindFunction('CGEventKeyboardSetUnicodeString', ['void', ['id', 'unsigned long', 'void *']]);
+const INPUT = `ObjC.import('CoreGraphics'); ObjC.import('AppKit');
 function run(argv) {
   const i = JSON.parse(argv[0]), se = Application('System Events');
   const post = (type, x, y, button, count) => {
@@ -69,15 +68,26 @@ function run(argv) {
     if (count) $.CGEventSetIntegerValueField(e, 1, count);
     $.CGEventPost(0, e); delay(0.04);
   };
-  // The character itself, not a key: System Events types a plain "a" for letters the keyboard lacks.
-  const put = (char) => {
-    const bytes = $(char).dataUsingEncoding($.NSUTF16LittleEndianStringEncoding).bytes;
-    [true, false].forEach((down) => {
-      const e = $.CGEventCreateKeyboardEvent(null, 0, down);
-      $.CGEventSetFlags(e, 0);
-      $.CGEventKeyboardSetUnicodeString(e, char.length, bytes);
-      $.CGEventPost(0, e); delay(0.006);
-    });
+  // System Events types a plain "a" for letters the keyboard lacks, so those lines are pasted. What
+  // the person had copied goes back, and clipboard managers are asked not to keep the line.
+  const paste = (text) => {
+    const board = $.NSPasteboard.generalPasteboard, kept = $.NSMutableArray.array, items = board.pasteboardItems;
+    for (let n = 0; n < Number(items.count); n++) {
+      const from = items.objectAtIndex(n), copy = $.NSPasteboardItem.alloc.init, types = from.types;
+      for (let t = 0; t < Number(types.count); t++) {
+        const type = types.objectAtIndex(t), data = from.dataForType(type);
+        if (!data.isNil()) copy.setDataForType(data, type);
+      }
+      kept.addObject(copy);
+    }
+    board.clearContents;
+    const item = $.NSPasteboardItem.alloc.init;
+    item.setStringForType($(text), $('public.utf8-plain-text'));
+    item.setStringForType($(''), $('org.nspasteboard.TransientType'));
+    board.writeObjects($.NSArray.arrayWithObject(item));
+    se.keystroke('v', { using: 'command down' }); delay(0.4);
+    board.clearContents;
+    if (Number(kept.count)) board.writeObjects(kept);
   };
   if (i.type === 'click') {
     const right = i.button === 'right';
@@ -91,7 +101,7 @@ function run(argv) {
     post(5, i.x, i.y, 0);
     for (let n = 0; n < i.amount; n++) { $.CGEventPost(0, $.CGEventCreateScrollWheelEvent(null, 1, 1, i.direction === 'up' ? 3 : -3)); delay(0.02); }
   } else if (i.type === 'type') {
-    i.text.split('\\n').forEach((line, n) => { if (n) se.keyCode(36); Array.from(line).forEach(put); });
+    i.text.split('\\n').forEach((line, n) => { if (n) se.keyCode(36); if (/^[ -~\\t]*$/.test(line)) { if (line) se.keystroke(line); } else paste(line); });
   } else if (i.code !== undefined) se.keyCode(i.code, { using: i.using });
   else se.keystroke(i.char, { using: i.using });
 }`;

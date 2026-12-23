@@ -118,7 +118,12 @@ export function linuxDriver(): ScreenDriver {
       await launch(program, []);
     },
     async input(input) {
-      await xdotool(linuxInput(input), input.type === "type" ? input.text : undefined);
+      if (input.type !== "type") return void (await xdotool(linuxInput(input)));
+      // Enter is pressed on its own: typed right after a letter the keyboard lacks, it gets lost.
+      for (const [n, line] of input.text.replace(/\r\n?/g, "\n").split("\n").entries()) {
+        if (n > 0) await xdotool(["key", "--clearmodifiers", "Return"]);
+        if (line) await xdotool(linuxInput(input), line);
+      }
     },
   };
 }
