@@ -1,6 +1,7 @@
 import { calendarEvents } from "@shared/connectors/google-calendar";
 import { googleAccessToken, googleLink } from "@shared/connectors/google";
 import type { HatId } from "@shared/hats";
+import { repeatLabel } from "@shared/repeat";
 import { findFreeSlot, listItems, nextToSchedule } from "@shared/schedule";
 import { atMinutes, addDays, dayKey, daysIn, parseDay, rangeTitle, type ScheduleView, slotPhrase, step } from "@shared/schedule-view";
 import { listTasks, type Task } from "@shared/tasks";
@@ -62,12 +63,13 @@ export default async function SchedulesPage({ searchParams }: { readonly searchP
       ...(i.kind === "clara"
         ? {
             hat,
-            state: i.runState === "failed" ? (i.runError ?? "Couldn't start") : task?.status ? RUNNING[task.status] : i.runState === "scheduled" ? "Scheduled" : "Starting",
+            state: i.runState === "failed" ? (i.runError ?? "Couldn't start") : task?.status ? RUNNING[task.status] : i.runState === "scheduled" ? "Scheduled" : i.runState === "started" && i.routine ? "Nothing needed you" : "Starting",
             sessionId: i.sessionId,
           }
         : {}),
       movable: i.kind !== "clara" || i.runState === "scheduled",
       prompt: i.prompt,
+      ...(i.repeat ? { repeats: repeatLabel(i.repeat) } : {}),
     };
   });
   for (const e of shownEvents ?? []) {

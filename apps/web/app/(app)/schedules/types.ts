@@ -15,6 +15,8 @@ export interface Entry {
   readonly done: boolean;
   readonly movable: boolean;
   readonly prompt: string | null;
+  /** "Every weekday", for work that repeats. */
+  readonly repeats?: string;
   /** Clara's work: which hat, how it stands, and its chat once it started. */
   readonly hat?: HatId;
   readonly state?: string;

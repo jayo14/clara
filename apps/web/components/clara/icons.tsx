@@ -30,6 +30,7 @@ const PATHS = {
       <path d="M17.5 14v7M14 17.5h7" />
     </>
   ),
+  bell: <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 0 0 4 0" />,
   plug: <path d="M9 3v6M15 3v6M6 9h12v4a6 6 0 0 1-12 0zM12 19v2" />,
   clock: (
     <>
