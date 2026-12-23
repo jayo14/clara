@@ -5,6 +5,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { type BridgeOperation, type BridgeResult, isScreenOperation } from "../../../shared/bridge/protocol";
 import type { GrantedRoot, Grants } from "./grants";
 import type { ScreenControl } from "./screen/control";
+import { type Program, powershellArgv, powershellCommand, systemProgram, windowsProgram } from "./programs";
 import { authorise, isProtectedPath, resolveInRoot, scrubbedEnv } from "./policy";
 
 /**
@@ -12,6 +13,8 @@ import { authorise, isProtectedPath, resolveInRoot, scrubbedEnv } from "./policy
  * with a scrubbed environment, a timeout and capped output. Only `cmd.shell` uses the computer's
  * shell, and only in a folder the person shared with --shell.
  */
+
+const WINDOWS = process.platform === "win32";
 
 export const OP_LIMITS = {
   listEntries: 500,
@@ -39,8 +42,14 @@ export interface RunOutput {
 /** Spawns argv without a shell and collects capped output. */
 export function runArgv(argv: readonly string[], cwd: string, timeoutMs: number = OP_LIMITS.commandTimeoutMs): Promise<RunOutput> {
   return new Promise((resolvePromise) => {
-    const [cmd, ...args] = argv;
-    const child = spawn(cmd!, args, { cwd, env: scrubbedEnv(process.env), shell: false, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
+    const env = scrubbedEnv(process.env);
+    let program: Program;
+    try {
+      program = WINDOWS ? windowsProgram(argv, cwd, env) : { file: argv[0]!, args: argv.slice(1) };
+    } catch (e) {
+      return resolvePromise({ exitCode: null, stdout: "", stderr: e instanceof Error ? e.message : String(e), timedOut: false, truncated: false });
+    }
+    const child = spawn(program.file, program.args, { cwd, env, shell: false, stdio: ["ignore", "pipe", "pipe"], detached: !WINDOWS, windowsHide: true, windowsVerbatimArguments: program.verbatim ?? false });
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     let outBytes = 0;
@@ -62,8 +71,9 @@ export function runArgv(argv: readonly string[], cwd: string, timeoutMs: number 
     const timer = setTimeout(() => {
       timedOut = true;
       try {
-        // Kill the whole process group so child processes don't linger.
-        if (child.pid && process.platform !== "win32") process.kill(-child.pid, "SIGKILL");
+        // End everything it started too, so nothing lingers.
+        if (child.pid && WINDOWS) spawn(systemProgram("taskkill.exe"), ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore", windowsHide: true }).on("error", () => child.kill());
+        else if (child.pid) process.kill(-child.pid, "SIGKILL");
         else child.kill("SIGKILL");
       } catch {
         child.kill("SIGKILL");
@@ -131,11 +141,11 @@ async function writeAtomic(abs: string, content: string): Promise<void> {
   }
 }
 
-async function search(root: GrantedRoot, startAbs: string, query: string) {
+async function search(start: { abs: string; rel: string }, query: string) {
   const needle = query.toLowerCase();
   const matches: { path: string; line: number; text: string }[] = [];
   let files = 0;
-  const stack = [startAbs];
+  const stack = [start.abs];
   while (stack.length > 0 && files < OP_LIMITS.searchFiles && matches.length < OP_LIMITS.searchMatches) {
     const dir = stack.pop()!;
     let entries;
@@ -146,7 +156,7 @@ async function search(root: GrantedRoot, startAbs: string, query: string) {
     }
     for (const e of entries) {
       const abs = join(dir, e.name);
-      const rel = relative(root.path, abs).split(sep).join("/");
+      const rel = join(start.rel, relative(start.abs, abs)).split(sep).join("/");
       if (e.isSymbolicLink() || isProtectedPath(rel)) continue;
       if (e.isDirectory()) {
         if (!SKIP_DIRS.has(e.name)) stack.push(abs);
@@ -158,7 +168,7 @@ async function search(root: GrantedRoot, startAbs: string, query: string) {
       if (!info || info.size > OP_LIMITS.searchFileBytes) continue;
       const buf = await readFile(abs).catch(() => null);
       if (!buf || isBinary(buf)) continue;
-      const lines = buf.toString("utf8").split("\n");
+      const lines = buf.toString("utf8").split(/\r?\n/);
       for (let i = 0; i < lines.length && matches.length < OP_LIMITS.searchMatches; i++) {
         if (lines[i]!.toLowerCase().includes(needle)) matches.push({ path: rel, line: i + 1, text: lines[i]!.slice(0, 300) });
       }
@@ -207,7 +217,7 @@ export async function runOperation(grants: Grants, op: BridgeOperation, screen?:
       case "fs.search": {
         const p = resolveInRoot(root, op.path);
         if (!p.ok) return fail(p.code, p.error);
-        return { ok: true, data: await search(root, p.value.abs, op.query) };
+        return { ok: true, data: await search(p.value, op.query) };
       }
       case "fs.write": {
         const p = resolveInRoot(root, op.path);
@@ -229,8 +239,7 @@ export async function runOperation(grants: Grants, op: BridgeOperation, screen?:
       case "cmd.shell": {
         const p = resolveInRoot(root, op.cwd);
         if (!p.ok) return fail(p.code, p.error);
-        const shell = process.platform === "win32" ? ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command"] : ["/bin/sh", "-c"];
-        const r = await runArgv([...shell, op.command], p.value.abs);
+        const r = await runArgv(WINDOWS ? powershellArgv(powershellCommand(op.command)) : ["/bin/sh", "-c", op.command], p.value.abs);
         return { ok: true, data: { command: op.command, cwd: p.value.rel, ...r } };
       }
       case "git.status": {

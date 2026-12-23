@@ -1,8 +1,10 @@
 import { realpathSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { pair, serve } from "./client";
 import { bridgeHome, loadGrants, loadIdentity, saveGrants } from "./config";
 import type { GrantedRoot } from "./grants";
+import { tooBroad } from "./policy";
 import { isSensitiveApp, sameApp } from "./screen/control";
 import { screenDriver } from "./screen/drivers";
 
@@ -67,9 +69,9 @@ export async function main(argv: string[], home = bridgeHome()): Promise<number>
       const [name, folder] = args;
       if (!name || !folder) break;
       if (!/^[A-Za-z0-9._-]{1,64}$/.test(name)) throw new Error("Use a short name of letters, digits, dots, dashes or underscores.");
-      const path = realpathSync(resolve(folder));
+      const path = realpathSync.native(resolve(folder));
       if (!statSync(path).isDirectory()) throw new Error(`${folder} isn't a folder.`);
-      if (path === "/" || path === resolve(process.env.HOME ?? "/nonexistent")) throw new Error("Share a project folder, not your whole disk or home folder.");
+      if (tooBroad(path, realpathSync.native(homedir()))) throw new Error("Share a project folder, not your whole disk or home folder.");
       const grants = await loadGrants(home);
       const prior = grants.roots.find((r) => r.name === name);
       const root: GrantedRoot = { name, path, write, git: git || push, gitPush: push, ...(shell ? { shell } : {}), commands: prior?.commands ?? [] };

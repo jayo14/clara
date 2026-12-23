@@ -41,6 +41,10 @@ const WINDOWS = `function run() {
   return JSON.stringify(found);
 }`;
 
+/** Without this access macOS hands over the desktop picture instead of the window, with no error. */
+const MAY_CAPTURE = `ObjC.import('CoreGraphics');
+function run() { return String($.CGPreflightScreenCaptureAccess() || $.CGRequestScreenCaptureAccess()); }`;
+
 const POINTER = `ObjC.import('CoreGraphics');
 function run() { const p = $.CGEventGetLocation($.CGEventCreate(null)); return JSON.stringify({ x: Math.round(p.x), y: Math.round(p.y) }); }`;
 
@@ -91,6 +95,7 @@ export function macDriver(): ScreenDriver {
       throw e;
     }
   };
+  let mayCapture = false;
   return {
     windows: async () => JSON.parse(await jxa(WINDOWS)) as { app: string; title: string }[],
     front: async () => JSON.parse(await jxa(FRONT)) as FrontWindow | null,
@@ -98,6 +103,9 @@ export function macDriver(): ScreenDriver {
     // A front window's id starts with its process id.
     owns: async (w, at) => (await jxa(TOP, String(at.x), String(at.y))) === w.id.split(":")[0],
     async capture(w, maxSide) {
+      if (!mayCapture && !(mayCapture = (await jxa(MAY_CAPTURE)) === "true")) {
+        throw new Error("macOS hasn't given access yet. The person has to allow the app running clara-bridge in System Settings → Privacy & Security → Screen Recording, restart it, then try again.");
+      }
       const dir = await mkdtemp(join(tmpdir(), "clara-screen-"));
       const file = join(dir, "window.jpg");
       try {
