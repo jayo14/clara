@@ -66,6 +66,8 @@ export interface LocalModelConfig {
   contextWindowTokens: number;
   /** False asks the server to skip hidden reasoning, which is slow without a GPU. */
   thinking: boolean;
+  /** Whether it understands pictures, which using apps on a computer needs. */
+  vision: boolean;
 }
 
 /**
@@ -84,5 +86,6 @@ export function localModelFromEnv(env: Record<string, string | undefined> = proc
     apiKey: env.CLARA_LOCAL_MODEL_KEY?.trim() || undefined,
     contextWindowTokens: Number.isInteger(context) && context >= 8_000 ? context : 32_000,
     thinking: !/^(false|0|off)$/i.test(env.CLARA_LOCAL_MODEL_THINKING?.trim() ?? ""),
+    vision: /^(true|1|on)$/i.test(env.CLARA_LOCAL_MODEL_VISION?.trim() ?? ""),
   };
 }

@@ -16,6 +16,7 @@ import {
 } from "../../shared/model-routing";
 import { FREE_PROVIDERS, type FreeProviderId, isFreeProvider, PROVIDERS, type ProviderId } from "../../shared/providers";
 import { type FallbackCandidate, fallbackModel } from "./fallback-model";
+import { withPortableImages } from "./portable-images";
 
 /**
  * Per-user model resolution (ADR 0005). Each turn runs on the signed-in user's own
@@ -130,8 +131,8 @@ async function loadFactory(provider: ProviderId): Promise<void> {
       ]);
       const build = (from: FreeProviderId, apiKey: string, id: string) =>
         from === "google"
-          ? createGoogleGenerativeAI({ apiKey })(id)
-          : createOpenAICompatible({ name: "openrouter", baseURL: "https://openrouter.ai/api/v1", apiKey, includeUsage: true })(id);
+          ? withPortableImages(createGoogleGenerativeAI({ apiKey })(id), { vision: true, inToolResults: true })
+          : withPortableImages(createOpenAICompatible({ name: "openrouter", baseURL: "https://openrouter.ai/api/v1", apiKey, includeUsage: true })(id), { vision: true });
       factories.set(provider, (credential, _gatewayId, _nativeId, profile) => {
         const keys = JSON.parse(credential) as [FreeProviderId, string][];
         // eve picks vendor-hosted tools by provider name. Google's search isn't in the free tier, so
@@ -169,13 +170,13 @@ let localModel: Promise<ProviderModel> | undefined;
 
 function loadLocalModel(config: LocalModelConfig): Promise<ProviderModel> {
   localModel ??= import("@ai-sdk/openai-compatible").then(({ createOpenAICompatible }) =>
-    createOpenAICompatible({
+    withPortableImages(createOpenAICompatible({
       name: "clara-local",
       baseURL: config.baseURL,
       apiKey: config.apiKey,
       includeUsage: true,
       transformRequestBody: (body) => (config.thinking ? body : { ...body, reasoning_effort: "none" }),
-    })(config.modelId),
+    })(config.modelId), { vision: config.vision }),
   );
   return localModel;
 }

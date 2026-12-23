@@ -85,6 +85,14 @@ describe("bridge app against Clara's routes", { timeout: 30_000 }, () => {
     await expect(serve(home, { once: true, log: () => undefined })).rejects.toThrow(/Pair it again/);
   });
 
+  it("allows apps one at a time, and risky ones only on purpose", async () => {
+    await main(["screen", "allow", "Google", "Chrome"], home);
+    await expect(main(["screen", "allow", "Terminal"], home)).rejects.toThrow(/--anyway/);
+    expect((await loadGrants(home)).screen).toEqual({ apps: ["Google Chrome"] });
+    await main(["screen", "off"], home);
+    expect((await loadGrants(home)).screen).toBeUndefined();
+  });
+
   it("refuses to share the whole disk", async () => {
     await expect(main(["grant", "all", "/"], home)).rejects.toThrow(/project folder/);
   });

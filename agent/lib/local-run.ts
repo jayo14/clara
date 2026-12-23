@@ -66,7 +66,11 @@ async function settle(ownerId: string, operationId: string, answered: boolean): 
   const [{ getDb }, store] = await Promise.all([import("../../shared/db/client"), import("../../shared/bridge/store")]);
   const db = await getDb();
   const outcome = await store.operationOutcome(db, ownerId, operationId);
-  if (outcome.status === "done") return outcome.result;
+  if (outcome.status === "done") {
+    // The chat keeps the picture; the queue has no reason to.
+    await store.forgetPicture(db, ownerId, operationId);
+    return outcome.result;
+  }
   if (!answered) await store.expireOperation(db, ownerId, operationId);
   return null;
 }

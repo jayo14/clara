@@ -1,4 +1,8 @@
+import { classifyCommand, isReadOnlyCommand } from "../../shared/commands";
 import { connectorOfTool, connectorToolTier } from "../../shared/connectors/catalog";
+
+export { classifyCommand, type CommandClass } from "../../shared/commands";
+
 /**
  * Permission tiers (PRODUCT_SPEC §5). Pure and conservative: when a shell command
  * looks like it reaches outside the sandbox, it needs a person's approval.
@@ -48,6 +52,9 @@ const TOOL_TIERS: Record<string, Tier> = {
   local_files: "read",
   local_write: "write",
   local_run: "execute",
+  // The next two are tiered per call: anything but a plain look asks first.
+  local_shell: "execute",
+  local_screen: "read",
   local_git: "write",
 };
 
@@ -55,6 +62,8 @@ const TOOL_TIERS: Record<string, Tier> = {
 export function toolTier(toolName: string, toolInput?: unknown): Tier {
   if (toolName === "local_git") return localGitTier(toolInput);
   if (toolName === "computer") return computerTier(toolInput);
+  if (toolName === "local_shell") return localShellTier(toolInput);
+  if (toolName === "local_screen") return localScreenTier(toolInput);
   return TOOL_TIERS[toolName] ?? "external";
 }
 
@@ -74,40 +83,22 @@ export function localGitTier(toolInput: unknown): Tier {
   return "external";
 }
 
-export type CommandClass = "local" | "external" | "destructive";
+/** A shell reaches everything the person's account can, so only plain looking runs without them. */
+export function localShellTier(toolInput: unknown): Tier {
+  const command = commandOf(toolInput);
+  return command !== undefined && isReadOnlyCommand(command) ? "read" : "external";
+}
 
-const DESTRUCTIVE: RegExp[] = [
-  /\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r|--recursive\s+--force|--force\s+--recursive)[a-z]*\s+(\/|~|\$HOME|\/\*)(\s|$)/i,
-  /\bmkfs(\.\w+)?\b/,
-  /\bdd\b[^|;&]*\bof=\/dev\//,
-  /:\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:/,
-  /\bgit\s+push\b[^|;&]*(--force\b|-f\b|--force-with-lease\b)[^|;&]*\b(main|master)\b/,
-  /\bgit\s+push\b[^|;&]*\b(main|master)\b[^|;&]*(--force\b|-f\b)/,
-  /\b(shutdown|reboot|halt|poweroff)\b/,
-  /\bchmod\s+-R\s+777\s+\/(\s|$)/,
-];
+const SCREEN_LOOKS = new Set(["apps", "look", "stop"]);
+const SCREEN_ACTS = new Set(["open", "click", "double_click", "right_click", "drag", "type", "key", "scroll"]);
 
-const EXTERNAL: RegExp[] = [
-  /\bgit\s+push\b/,
-  /\bgh\s+(pr|issue|release|repo|gist|secret|workflow)\s+(create|merge|close|delete|edit|comment|review|run|set|fork)\b/,
-  /\bgh\s+api\b[^|;&]*(-X|--method)\s*(POST|PUT|PATCH|DELETE)\b/i,
-  /\b(npm|pnpm|yarn|bun)\s+(publish|npm\s+publish)\b/,
-  /\b(curl|wget|http)\b[^|;&]*(\s-X\s*(POST|PUT|PATCH|DELETE)|\s--request\s+(POST|PUT|PATCH|DELETE)|\s(-d|--data[\w-]*|-F|--form|--upload-file|-T)\s)/i,
-  /\b(vercel|eve)\s+deploy\b/,
-  /\bvercel\b[^|;&]*--prod\b/,
-  /\b(ssh|scp|sftp)\s/,
-  /\brsync\b[^|;&]*\s\S+@?\S*:\S*/,
-  /\b(sendmail|mail|mutt)\s/,
-  /\b(docker|podman)\s+push\b/,
-  /\b(terraform|tofu)\s+(apply|destroy)\b/,
-  /\bkubectl\s+(apply|delete|scale|rollout)\b/,
-  /\baws\s+\S+\s+(delete|put|create|terminate|rm)\b/,
-];
-
-export function classifyCommand(command: string): CommandClass {
-  if (DESTRUCTIVE.some((re) => re.test(command))) return "destructive";
-  if (EXTERNAL.some((re) => re.test(command))) return "external";
-  return "local";
+/** Taking control asks every time, and so does a step that commits something (ADR 0017). */
+export function localScreenTier(toolInput: unknown): Tier {
+  const input = toolInput && typeof toolInput === "object" ? (toolInput as { action?: unknown; final?: unknown }) : {};
+  if (input.final === true) return "external";
+  if (SCREEN_LOOKS.has(String(input.action))) return "read";
+  // start, or input still streaming: treat as the most sensitive case.
+  return SCREEN_ACTS.has(String(input.action)) ? "write" : "external";
 }
 
 export type PermissionDecision =
@@ -139,6 +130,14 @@ export function decidePermission(toolName: string, toolInput: unknown): Permissi
     if (kind === "external") return "user-approval";
     return undefined;
   }
+  if (toolName === "local_shell") {
+    const command = commandOf(toolInput);
+    if (command !== undefined && classifyCommand(command) === "destructive") {
+      return { type: "denied", reason: "Clara never runs destructive system commands. Find a safer approach." };
+    }
+    return localShellTier(toolInput) === "external" ? "user-approval" : undefined;
+  }
+  if (toolName === "local_screen" && localScreenTier(toolInput) === "external") return "user-approval";
   // Tools Clara declares as external (push, pull requests) always ask the user first.
   if (TOOL_TIERS[toolName] === "external") return "user-approval";
   if (toolName === "local_git" && localGitTier(toolInput) === "external") return "user-approval";

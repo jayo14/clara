@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { GrantSummary } from "../../../shared/bridge/protocol";
+import { appName, type GrantSummary } from "../../../shared/bridge/protocol";
 
 /**
  * What the person has granted on this computer. Only the bridge's own CLI writes this file; the
@@ -14,12 +14,18 @@ export const GrantedRoot = z.object({
   write: z.boolean().default(false),
   git: z.boolean().default(false),
   gitPush: z.boolean().default(false),
+  /** Lets Clara run any command line here. A shell isn't confined to the folder. */
+  shell: z.boolean().optional(),
   /** Commands Clara may run here, as exact argv. A last element of "..." allows extra arguments. */
   commands: z.array(z.array(z.string().min(1)).min(1)).default([]),
 });
 export type GrantedRoot = z.infer<typeof GrantedRoot>;
 
-export const Grants = z.object({ roots: z.array(GrantedRoot).default([]) });
+export const Grants = z.object({
+  roots: z.array(GrantedRoot).default([]),
+  /** Apps Clara may see and use while the person has given her control. Missing means off. */
+  screen: z.object({ apps: z.array(appName).default([]) }).optional(),
+});
 export type Grants = z.infer<typeof Grants>;
 
 export const EMPTY_GRANTS: Grants = { roots: [] };
@@ -27,6 +33,7 @@ export const EMPTY_GRANTS: Grants = { roots: [] };
 /** What the server may know: names and permissions, never local paths. */
 export function summarise(grants: Grants): GrantSummary {
   return {
-    roots: grants.roots.map((r) => ({ name: r.name, write: r.write, git: r.git, gitPush: r.gitPush, commands: r.commands })),
+    roots: grants.roots.map((r) => ({ name: r.name, write: r.write, git: r.git, gitPush: r.gitPush, ...(r.shell ? { shell: true } : {}), commands: r.commands })),
+    ...(grants.screen ? { screen: { apps: grants.screen.apps } } : {}),
   };
 }

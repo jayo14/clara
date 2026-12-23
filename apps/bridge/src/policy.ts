@@ -1,6 +1,7 @@
 import { realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
-import type { BridgeErrorCode, BridgeOperation } from "../../../shared/bridge/protocol";
+import type { BridgeErrorCode, FolderOperation } from "../../../shared/bridge/protocol";
+import { classifyCommand } from "../../../shared/commands";
 import type { GrantedRoot, Grants } from "./grants";
 
 /**
@@ -84,7 +85,7 @@ export function commandAllowed(root: GrantedRoot, argv: readonly string[]): bool
 }
 
 /** Checks an operation against the grants before anything runs. */
-export function authorise(grants: Grants, op: BridgeOperation): PolicyDecision<GrantedRoot> {
+export function authorise(grants: Grants, op: FolderOperation): PolicyDecision<GrantedRoot> {
   const found = findRoot(grants, op.root);
   if (!found.ok) return found;
   const root = found.value;
@@ -99,6 +100,9 @@ export function authorise(grants: Grants, op: BridgeOperation): PolicyDecision<G
       return commandAllowed(root, op.argv)
         ? found
         : deny("not_granted", `"${op.argv.join(" ")}" isn't an allowed command in "${root.name}". The person can allow it with: clara-bridge allow ${root.name} -- ${op.argv.join(" ")}`);
+    case "cmd.shell":
+      if (!root.shell) return deny("not_granted", `A shell isn't allowed in "${root.name}". The person can allow it by sharing the folder again with --shell.`);
+      return classifyCommand(op.command) === "destructive" ? deny("not_granted", "The bridge never runs commands that wipe or shut down the computer.") : found;
     case "git.status":
     case "git.diff":
     case "git.log":

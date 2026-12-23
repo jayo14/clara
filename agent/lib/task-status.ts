@@ -35,10 +35,13 @@ export function waitingLabel(asked: Asked): string {
       case "repo_comment":
         return `Comment on ${field(input, "repo") ?? "GitHub"}`;
       case "bash":
+      case "local_shell":
         return field(input, "command") ?? asked.request.prompt;
       case "delegate":
       case "wide_run":
         return "Start the run";
+      case "local_screen":
+        return field(input, "description") ?? (field(input, "goal") ? `Control your computer: ${field(input, "goal")}` : asked.request.prompt);
       case "computer":
         return field(input, "description") ?? asked.request.prompt;
       default:

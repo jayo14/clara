@@ -10,11 +10,13 @@ export interface DeviceRow {
   platform: string;
   online: boolean;
   lastSeenAt: string | null;
-  folders: { name: string; write: boolean; git: boolean; push: boolean; commands: string[] }[];
+  /** Apps Clara may use there, or null while screen control is off. */
+  screenApps: string[] | null;
+  folders: { name: string; write: boolean; git: boolean; push: boolean; shell: boolean; commands: string[] }[];
 }
 
 function access(f: DeviceRow["folders"][number]): string {
-  return ["read", f.write && "write", f.git && "git", f.push && "push"].filter(Boolean).join(", ");
+  return ["read", f.write && "write", f.git && "git", f.push && "push", f.shell && "shell"].filter(Boolean).join(", ");
 }
 
 export function DevicesManager({ devices, server }: { readonly devices: DeviceRow[]; readonly server: string }) {
@@ -40,6 +42,10 @@ export function DevicesManager({ devices, server }: { readonly devices: DeviceRo
           </li>
           <li>
             Allow commands if you want: <code className="text-foreground">clara-bridge allow app -- npm test</code>
+          </li>
+          <li>
+            Let her use apps if you want: <code className="text-foreground">clara-bridge screen allow Notes</code>. She sees
+            only the apps you allow, only after you approve it in the chat, and she stops when you move your mouse.
           </li>
           <li>
             Run <code className="text-foreground">clara-bridge start</code> while you want Clara to work there.
@@ -107,6 +113,12 @@ export function DevicesManager({ devices, server }: { readonly devices: DeviceRo
                   ))}
                 </ul>
               )}
+              {d.screenApps ? (
+                <p className="text-sm">
+                  <span className="font-medium">Apps</span>{" "}
+                  <span className="text-muted-foreground">{d.screenApps.length > 0 ? d.screenApps.join(", ") : "none allowed yet"}</span>
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>

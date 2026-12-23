@@ -88,3 +88,14 @@ describe("scrubbedEnv", () => {
     expect(env.MY_API_KEY).toBeUndefined();
   });
 });
+
+describe("shell commands", () => {
+  // Checked against the policy alone, so nothing runs even if this test fails.
+  it("refuses to wipe or shut down the computer, whatever the grant", () => {
+    const grants: Grants = { roots: [rootAt("/nowhere", { shell: true })] };
+    const decide = (command: string) => authorise(grants, { op: "cmd.shell", root: "app", command, cwd: "." });
+    expect(decide("echo hello")).toMatchObject({ ok: true });
+    expect(decide("mkfs.ext4 disk")).toMatchObject({ ok: false, code: "not_granted" });
+    expect(decide("shutdown now")).toMatchObject({ ok: false, code: "not_granted" });
+  });
+});

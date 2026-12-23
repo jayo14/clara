@@ -2,13 +2,15 @@ import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
-import type { BridgeOperation, BridgeResult } from "../../../shared/bridge/protocol";
+import { type BridgeOperation, type BridgeResult, isScreenOperation } from "../../../shared/bridge/protocol";
 import type { GrantedRoot, Grants } from "./grants";
+import type { ScreenControl } from "./screen/control";
 import { authorise, isProtectedPath, resolveInRoot, scrubbedEnv } from "./policy";
 
 /**
- * Runs one authorised operation on this computer. Nothing here uses a shell: commands and git run
- * as argv with a scrubbed environment, a timeout and capped output.
+ * Runs one authorised operation on this computer. Commands and git run as argv, without a shell,
+ * with a scrubbed environment, a timeout and capped output. Only `cmd.shell` uses the computer's
+ * shell, and only in a folder the person shared with --shell.
  */
 
 export const OP_LIMITS = {
@@ -165,7 +167,8 @@ async function search(root: GrantedRoot, startAbs: string, query: string) {
   return { matches, filesScanned: files, complete: stack.length === 0 && matches.length < OP_LIMITS.searchMatches };
 }
 
-export async function runOperation(grants: Grants, op: BridgeOperation): Promise<BridgeResult> {
+export async function runOperation(grants: Grants, op: BridgeOperation, screen?: ScreenControl): Promise<BridgeResult> {
+  if (isScreenOperation(op)) return screen ? screen.run(grants, op) : fail("failed", "Screen control isn't available here.");
   const allowed = authorise(grants, op);
   if (!allowed.ok) return fail(allowed.code, allowed.error);
   const root = allowed.value;
@@ -222,6 +225,13 @@ export async function runOperation(grants: Grants, op: BridgeOperation): Promise
         if (!p.ok) return fail(p.code, p.error);
         const r = await runArgv(op.argv, p.value.abs);
         return { ok: true, data: { argv: op.argv, cwd: p.value.rel, ...r } };
+      }
+      case "cmd.shell": {
+        const p = resolveInRoot(root, op.cwd);
+        if (!p.ok) return fail(p.code, p.error);
+        const shell = process.platform === "win32" ? ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command"] : ["/bin/sh", "-c"];
+        const r = await runArgv([...shell, op.command], p.value.abs);
+        return { ok: true, data: { command: op.command, cwd: p.value.rel, ...r } };
       }
       case "git.status": {
         const r = await gitOk(root, ["status", "--porcelain=v1", "-b", "--untracked-files=normal"]);

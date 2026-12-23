@@ -61,6 +61,13 @@ describe("bridge operations", { timeout: 30_000 }, () => {
     expect(await run({ op: "cmd.run", root: "app", argv: ["sh", "-c", "echo hi"], cwd: "." })).toMatchObject({ ok: false, code: "not_granted" });
   });
 
+  it("uses a shell only where the person allowed one", async () => {
+    const op = { op: "cmd.shell", root: "app", command: "echo a | tr a b", cwd: "." } as const;
+    expect(await run(op)).toMatchObject({ ok: false, code: "not_granted" });
+    grants.roots[0]!.shell = true;
+    expect(await run(op)).toMatchObject({ ok: true, data: { exitCode: 0, stdout: "b\n" } });
+  });
+
   it("branches and commits only the named files, never on main", async () => {
     writeFileSync(join(dir, "a.txt"), "a\n");
     writeFileSync(join(dir, "unrelated.txt"), "keep me uncommitted\n");
