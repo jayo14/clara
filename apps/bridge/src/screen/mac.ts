@@ -50,13 +50,12 @@ function run() { return String($.CGPreflightScreenCaptureAccess() || $.CGRequest
 const POINTER = `ObjC.import('CoreGraphics');
 function run() { const p = $.CGEventGetLocation($.CGEventCreate(null)); return JSON.stringify({ x: Math.round(p.x), y: Math.round(p.y) }); }`;
 
-/** The app whose window is on top at a point. Panels above the menu bar's layer don't take clicks. */
-const TOP = `ObjC.import('CoreGraphics');
+/** The app that would get a click at a point. Lists of windows won't do: the Dock covers the whole screen with an invisible one. */
+const TOP = `ObjC.import('ApplicationServices');
 function run(argv) {
-  const x = Number(argv[0]), y = Number(argv[1]);
-  const all = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(17, 0)));
-  const hit = all.find((w) => { const b = w.kCGWindowBounds; return w.kCGWindowAlpha > 0 && w.kCGWindowLayer < 1000 && x >= b.X && x < b.X + b.Width && y >= b.Y && y < b.Y + b.Height; });
-  return hit ? String(hit.kCGWindowOwnerPID) : '';
+  const found = Ref(), pid = Ref('int');
+  if ($.AXUIElementCopyElementAtPosition($.AXUIElementCreateSystemWide(), Number(argv[0]), Number(argv[1]), found) !== 0) return '';
+  return $.AXUIElementGetPid(found[0], pid) === 0 ? String(pid[0]) : '';
 }`;
 
 /** The input arrives as one JSON argument, so its text is never part of the script. */

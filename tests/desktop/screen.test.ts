@@ -59,7 +59,6 @@ describe.runIf(process.env.CLARA_DESKTOP_TEST === "1")("a real desktop", { timeo
     const copied = execFileSync(tool, args, { encoding: "utf8" }).replace(/\r\n/g, "\n").trimEnd();
     expect(copied).toBe(TEXT);
 
-    if (process.platform === "darwin") console.log(execFileSync("osascript", ["-l", "JavaScript", "tests/desktop/mac-top.jxa"], { encoding: "utf8" }));
     const middle = { x: Math.round(seen.width / 2), y: Math.round(seen.height / 2) };
     await done({ type: "click", ...middle, button: "left", count: 2 });
     await done({ type: "scroll", ...middle, direction: "down", amount: 2 });
