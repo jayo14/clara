@@ -27,10 +27,37 @@ const bin = (path) => join(root, "node_modules", path);
 const next = bin("next/dist/bin/next");
 const eve = bin("eve/bin/eve.js");
 
+const GRACE_MS = 5_000;
+
+/**
+ * Runs the web app, which starts the agent itself. Both wait for open connections to close when told
+ * to stop, and a paired computer always holds one, so whatever is left after the grace period is
+ * ended. A leftover agent would keep running scheduled work beside the next one.
+ */
 function start(command) {
-  const child = spawn(process.execPath, command, { cwd: root, env, stdio: "inherit" });
-  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
-  child.on("exit", (code) => process.exit(code ?? 0));
+  const windows = process.platform === "win32";
+  // Its own process group elsewhere, so one signal reaches the agent too.
+  const child = spawn(process.execPath, command, { cwd: root, env, stdio: ["ignore", "inherit", "inherit"], detached: !windows });
+  const end = (signal) => {
+    if (windows) return void spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore" });
+    try {
+      process.kill(-child.pid, signal);
+    } catch {
+      // Everything has already ended.
+    }
+  };
+  let stopping = false;
+  const stop = () => {
+    if (stopping) return end("SIGKILL");
+    stopping = true;
+    end("SIGTERM");
+    setTimeout(() => end("SIGKILL"), GRACE_MS);
+  };
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);
+  child.on("exit", (code) => {
+    end("SIGKILL");
+    process.exit(stopping ? 0 : (code ?? 1));
+  });
 }
 
 /** Changes whenever the code, dependencies or settings a build reads change. */
