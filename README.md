@@ -17,11 +17,11 @@ execution environments. Real deliverables.**
 | [EVALUATIONS.md](EVALUATIONS.md) | Evals, unit tests and acceptance scenarios |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
 
-## What works today (milestones 1, 2, 5, 6 and 7)
+## What works today
 
 - **Clara (root agent):** identity and operating instructions, planning and verification skills,
   built-in sandbox tools (bash, files, web search/fetch).
-- **Bounded delegation:** the `delegate` workflow tool is the only way to spawn agents. It validates
+- **Bounded delegation:** the `delegate` workflow tool spawns agents for different jobs. It validates
   assignments, runs them in dependency waves (max 3 in parallel, 6 per call, 20 per session), applies
   time budgets, and returns one structured `AgentResult` per assignment. Failed dependencies block
   their dependents.
@@ -39,7 +39,7 @@ execution environments. Real deliverables.**
 - **Clara's computer:** she can use websites in a sandboxed browser while you watch, and you can take
   over at any time. She never types passwords or payment details, and asks before anything final.
 - **Schedules:** a calendar for events, to dos and work Clara starts by herself at the time you set.
-- **Bring your own key:** Settings → API keys takes a Vercel AI Gateway, Anthropic or OpenAI key,
+- **Bring your own key:** Settings → API keys takes a Gemini, OpenRouter, Vercel AI Gateway, Anthropic or OpenAI key,
   verifies it, encrypts it (AES-256-GCM) and runs Clara and every specialist on it. Keys never reach
   the model, the browser or logs.
 - **Codebase workspace:** connect GitHub in Connections and ask Clara to change a repository. She (or the
@@ -67,6 +67,17 @@ execution environments. Real deliverables.**
   (`npm run build:bridge` builds it). Share folders with `clara-bridge grant`, allow commands with
   `clara-bridge allow`, and Clara can read, edit, run your tests and commit on a branch there.
   Your computer enforces those grants itself; pushes wait for your approval.
+- **Your screen and shell:** with your approval each time, Clara can use the apps you allow on your
+  computer, and run commands in folders shared with `--shell`
+  ([ADR 0017](docs/decisions/0017-control-of-the-persons-computer.md)). Linux needs an X11 session with
+  xdotool, xprop and ImageMagick. The Mac and Windows drivers are new and not yet tried on real machines.
+- **Wide runs:** the same job over 2 to 50 items, one agent each, in parallel, delivered as a table
+  ([ADR 0014](docs/decisions/0014-wide-runs.md)).
+- **Work she starts:** a morning brief, check-ins on your connected apps, an evening review and anything
+  you ask her to repeat. News lands in the Inbox, and on your phone through ntfy if you like
+  ([ADR 0015](docs/decisions/0015-proactive-work.md)).
+- **Free to run:** Gemini's free tier, OpenRouter's free models or a model on your own machine, with web
+  search that needs no paid key ([ADR 0016](docs/decisions/0016-free-and-local-models.md)).
 - **Recovery:** every failed specialist result says what kind of failure it was and whether a retry can
   help; each assignment may run at most twice per session.
 
@@ -77,17 +88,42 @@ approval prompt while `echo` ran directly.
 
 ## Getting started
 
-Requires Node.js 24+ and Postgres (for example Neon from the Vercel Marketplace).
+Clara runs on your own machine, for one person, at no cost. You need Node.js 24 or newer and Docker.
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in DATABASE_URL, BETTER_AUTH_SECRET, CLARA_KEY_ENCRYPTION_KEY (and BLOB_READ_WRITE_TOKEN on Vercel)
-npm run db:migrate
-npm run dev:all              # web app and agent together (Vercel CLI); or dev:web + dev:eve
+npm run setup     # secrets, database, web search; safe to run again
+npm run clara     # builds, then serves http://localhost:3000
 ```
 
-Open the app, create an account, add a key under API keys, and give Clara an objective. `npm run dev`
-alone opens the eve terminal REPL, which runs on the project's AI Gateway credential (`eve link`).
+Create an account, then choose what Clara thinks with in Settings → API keys:
+
+| Choice | Cost | Good to know |
+| --- | --- | --- |
+| Google Gemini | Free tier | The best free start. When one model is at its limit, Clara moves to the next. Google may use free prompts to improve its products. |
+| OpenRouter | Free models only | 50 requests a day without credit, so use it as a backup beside Gemini. |
+| A local model | Free | Set `CLARA_LOCAL_MODEL_URL` and `CLARA_LOCAL_MODEL` (Ollama, LM Studio, llama.cpp). Prompts stay on your machine. Pick a model that calls tools well, with a 32K context or more, and a GPU: without one, the first answer takes minutes. |
+| AI Gateway, Anthropic, OpenAI | Paid | The strongest at long, many-step work. |
+
+Then try: "Compare these 20 note apps on price, offline use and export" (one agent per app), turn on
+the morning brief in Settings → Routines, or pair your computer:
+
+```bash
+npm run build:bridge && npm install -g ./apps/bridge
+clara-bridge pair http://localhost:3000 <code>             # the code is in Settings → Devices
+clara-bridge grant work ~/Documents/work --write --shell   # a folder, and commands you approve
+clara-bridge screen allow Notes                            # an app she may see and use
+clara-bridge start
+```
+
+Allow only apps you would hand to someone sitting beside you: allowing your browser allows every site
+you're signed in to there. Clara asks before she takes control, and moving your mouse stops her.
+
+Gmail, Calendar, Drive and GitHub need an OAuth client of your own; `.env.example` says how. Set
+`CLARA_OWNER_EMAILS` before you put Clara anywhere other people can reach.
+
+To develop, `npm run clara -- --dev` reloads as you edit (schedules don't fire there). `npm run dev`
+opens the eve terminal REPL on the project's AI Gateway credential.
 
 Checks:
 
@@ -109,7 +145,9 @@ agent/
   agent.ts               root config: model, limits, approval policy
   instructions/          Clara's operating instructions
   lib/                   contracts, policy, permissions, ledger, failures, plan, models, web auth
-  tools/delegate.ts      the only way to spawn agents
+  tools/delegate.ts      agents for different jobs
+  tools/wide_run.ts      one agent per item of a list
+  tools/local_*.ts       files, commands and apps on the person's computer
   tools/plan_update.ts   the plan the web client shows
   tools/repo_*.ts        clone, push, pull request, CI checks on GitHub
   sandbox.ts             sandbox with an egress allow-list
@@ -117,6 +155,8 @@ agent/
   skills/                objective-planning, deliverable-verification
   subagents/             developer, researcher, document-analyst, specialist
 apps/web/                Next.js web client
+apps/bridge/             clara-bridge, which runs on the person's computer
+scripts/                 setup and clara commands
 shared/                  auth, crypto, database, key store, providers, model profiles
 drizzle/                 SQL migrations
 evals/                   eve evals

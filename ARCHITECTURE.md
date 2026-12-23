@@ -19,7 +19,7 @@ User ──► web app (Next.js, apps/web) ── Better Auth sign-in, chat list
    │ hooks/          delegation ledger                      │
    │ approval policy (agent.ts) — enforced in code          │
    └──────────────┬─────────────────────────────────────────┘
-                  │ delegate (workflow tool, the ONLY way to spawn)
+                  │ delegate, wide_run (workflow tools, the ONLY ways to spawn)
      ┌────────────┼──────────────┬──────────────┐
      ▼            ▼              ▼              ▼
  developer    researcher   document-analyst  specialist (dynamic role)
@@ -65,7 +65,8 @@ concurrency, dependencies or structured results in one place. So:
 
 - The built-in `agent` tool is **disabled** on the root (`tool: false` in `agent/agent.ts`).
 - Every specialist sets `tool: false`, so the model cannot call them directly.
-- The only way to spawn work is `delegate`, a `defineWorkflowTool` that reaches specialists with
+- `wide_run` repeats one job over a list, one agent per item, on the same engine (ADR 0014).
+- Otherwise the only way to spawn work is `delegate`, a `defineWorkflowTool` that reaches specialists with
   `ctx.agent(name)`.
 
 ### 3.2 The contract
@@ -115,6 +116,8 @@ and, for shell commands, recognises external or destructive operations (`git pus
 
 - denies destructive commands outright,
 - requires user approval for `external` actions,
+- asks for every command on the person's own computer except plain listings, and every time Clara wants
+  control of its screen (ADR 0017),
 - leaves read/write/execute inside the sandbox autonomous.
 
 eve applies the root policy to local subagent sessions too, and a subagent can only tighten it.
@@ -134,6 +137,7 @@ eve applies the root policy to local subagent sessions too, and a subagent can o
 | Clara's browser: address, steps, latest frame | Application DB (`computer_session`) (ADR 0013) |
 | Artifact registry (versions, inspection, owner) | Application DB (`artifact`) |
 | Artifact bytes | Private Vercel Blob; `artifact_content` table in local development (ADR 0008) |
+| Inbox and routines | Application DB (`notification`, `schedule_item.repeat`/`routine`, `user_settings.push_topic`) (ADR 0015) |
 | Paired devices, pairing codes, bridge operations and results | Application DB (`bridge_device`, `bridge_pairing`, `bridge_nonce`, `bridge_operation`); grants stay on the device (ADR 0011) |
 | Long-term memory, projects, autonomy level | Application DB (`memory_item`, `project`, `chat.project_id`, `user_settings.autonomy`), read by the eve memory provider (ADR 0010) |
 
@@ -158,6 +162,10 @@ signed-in user's active key (their preference, else AI Gateway, Anthropic, OpenA
 | Advanced | Clara orchestration, developer work | `anthropic/claude-opus-5.5` | `gpt-6-sol` |
 | Standard | Research, documents, dynamic specialists | `anthropic/claude-sonnet-5` | `gpt-6-luna` |
 
+Free choices (ADR 0016): Google Gemini and OpenRouter keys run through a chain that moves to the next free
+model when one is over its limit; `CLARA_LOCAL_MODEL_URL` runs everything on a local server. Both use
+Clara's own `search_web`.
+
 Changing a model never requires changing tools, skills or the app.
 
 ## 8. Execution environments
@@ -167,7 +175,8 @@ Changing a model never requires changing tools, skills or the app.
 | eve sandbox per session (bash, files) | Available now (just-bash locally, Docker if running, Vercel Sandbox when deployed) |
 | GitHub cloud workspace (clone, branch, PR) | Available: repo tools in the session sandbox, the user's GitHub account, approvals on push and PR |
 | Browser automation | Available: the `operator` specialist's `computer` tool in its own sandbox, on Vercel Sandbox or Docker (ADR 0013) |
-| Local bridge | `clara-bridge` CLI on the person's computer, outbound-only, signed requests, grants enforced on the device; Clara reaches it through `local_*` workflow tools (ADR 0011) |
+| Local bridge | `clara-bridge` CLI on the person's computer, outbound-only, signed requests, grants enforced on the device; Clara reaches it through `local_*` workflow tools (ADR 0011). A shell and screen control are separate grants (ADR 0017) |
+| One machine | `npm run clara`: `next start` with the built agent beside it, Postgres and SearXNG in Docker (`compose.yaml`) |
 
 The developer capability set is defined once; cloud and local environments are adapters behind it.
 
@@ -178,7 +187,8 @@ agent/
   agent.ts                 root config: model, limits, approval, built-in agent tool off
   instructions/            Clara's operating instructions (alphabetical order matters)
   lib/                     contracts, policy, permissions, ledger, failures, plan, models, web auth
-  tools/delegate.ts        the only spawning path
+  tools/delegate.ts        agents for different jobs
+  tools/wide_run.ts        one agent per item
   tools/plan_update.ts     records the plan the web client shows
   tools/publish_artifact.ts  the only way a file reaches the user (inspect, store, version)
   tools/capabilities.ts    what is connected and usable for this person
