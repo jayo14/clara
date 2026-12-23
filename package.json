@@ -12,6 +12,8 @@
     "dev": "eve dev",
     "eval": "eve eval",
     "start": "eve start",
+    "setup": "node scripts/setup.mjs",
+    "clara": "node scripts/clara.mjs",
     "typecheck": "tsc",
     "test": "vitest run",
     "dev:web": "next dev apps/web",

@@ -1,0 +1,26 @@
+# What Clara needs beside herself when she runs on your own machine: a database, and web search for
+# models that don't have their own. `npm run setup` starts both. Nothing listens outside this machine.
+name: clara
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: clara
+      POSTGRES_DB: clara
+      POSTGRES_PASSWORD: ${CLARA_POSTGRES_PASSWORD:?run npm run setup}
+    ports: ["127.0.0.1:${CLARA_POSTGRES_PORT:-54329}:5432"]
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clara"]
+      interval: 2s
+      retries: 30
+  searxng:
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${CLARA_SEARXNG_SECRET:?run npm run setup}
+    ports: ["127.0.0.1:${CLARA_SEARXNG_PORT:-54330}:8080"]
+    volumes: ["./deploy/searxng/settings.yml:/etc/searxng/settings.yml:ro"]
+volumes:
+  postgres:
