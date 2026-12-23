@@ -41,7 +41,9 @@ describe.runIf(process.env.CLARA_RUN_TEST === "1")("Clara on this computer", { t
 
   it("starts, pairs with this computer, works in a folder and stops", async () => {
     Object.assign(process.env, { ...readEnv(readFileSync(join(root, ".env.local"), "utf8")), ...process.env });
-    const clara = spawn(process.execPath, ["scripts/clara.mjs"], { cwd: root, stdio: "inherit" });
+    // What vitest sets for itself would make Next.js and eve run as if they were under test too.
+    const own = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(NODE_ENV|VITEST.*|TEST|DEV|PROD|MODE|SSR|BASE_URL)$/.test(k)));
+    const clara = spawn(process.execPath, ["scripts/clara.mjs"], { cwd: root, stdio: "inherit", env: own });
     started.push(clara);
     await until("the web app", 420_000, () => up("/sign-in"));
     await until("the agent", 60_000, () => up("/eve/v1/health"));

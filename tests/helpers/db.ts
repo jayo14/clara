@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -10,7 +11,7 @@ import { schema, user } from "../../shared/db/schema";
 export async function testDb(): Promise<Db> {
   const client = new PGlite();
   const db = drizzle(client, { schema });
-  await migrate(db, { migrationsFolder: new URL("../../drizzle", import.meta.url).pathname });
+  await migrate(db, { migrationsFolder: join(import.meta.dirname, "../../drizzle") });
   return db as unknown as Db;
 }
 

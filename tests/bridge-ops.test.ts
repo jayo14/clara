@@ -65,7 +65,7 @@ describe("bridge operations", { timeout: 30_000 }, () => {
     const op = { op: "cmd.shell", root: "app", command: "echo a | tr a b", cwd: "." } as const;
     expect(await run(op)).toMatchObject({ ok: false, code: "not_granted" });
     grants.roots[0]!.shell = true;
-    expect(await run(op)).toMatchObject({ ok: true, data: { exitCode: 0, stdout: "b\n" } });
+    expect(await run(op)).toMatchObject({ ok: true, data: { exitCode: 0, stdout: expect.stringMatching(/^b\r?\n$/) } });
   });
 
   it("branches and commits only the named files, never on main", async () => {
