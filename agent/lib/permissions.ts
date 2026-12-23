@@ -11,6 +11,7 @@ const TOOL_TIERS: Record<string, Tier> = {
   glob: "read",
   grep: "read",
   web_search: "read",
+  search_web: "read",
   web_fetch: "read",
   write_file: "write",
   edit_file: "write",

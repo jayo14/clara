@@ -76,6 +76,7 @@ const VERBS: Record<string, string> = {
   glob: "Find",
   web_fetch: "Fetch",
   web_search: "Search",
+  search_web: "Search",
   repo_clone: "Clone",
   repo_push: "Push",
   repo_open_pr: "Pull request",
@@ -132,6 +133,7 @@ export function callLine(part: EveToolPart): CallLine | null {
     case "web_fetch":
       return { ...line, target: text(input, "url").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") };
     case "web_search":
+    case "search_web":
       return { ...line, target: text(input, "query") };
     case "grep":
     case "glob":

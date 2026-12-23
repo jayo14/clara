@@ -30,7 +30,7 @@ export const SPECIALISTS = {
   researcher: {
     description:
       "Web research, competitor and market intelligence, evidence collection and cited findings.",
-    tools: ["web_search", "web_fetch", "read_file", "write_file"],
+    tools: ["web_search", "search_web", "web_fetch", "read_file", "write_file"],
   },
   "document-analyst": {
     description:
@@ -45,7 +45,7 @@ export const SPECIALISTS = {
   specialist: {
     description:
       "Dynamic, temporary expert whose role is set per assignment (e.g. SEO auditor, security reviewer, financial modeller). Read-only: can search, fetch and read, cannot write files or run code.",
-    tools: ["web_search", "web_fetch", "read_file", "glob", "grep"],
+    tools: ["web_search", "search_web", "web_fetch", "read_file", "glob", "grep"],
   },
 } as const satisfies Record<string, { description: string; tools: readonly string[] }>;
 
