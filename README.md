@@ -88,7 +88,16 @@ approval prompt while `echo` ran directly.
 
 ## Getting started
 
-Clara runs on your own machine, for one person, at no cost. You need Node.js 24 or newer and Docker.
+Clara runs on your own machine, for one person, at no cost. She works on Windows, macOS and Linux.
+You need [Node.js](https://nodejs.org) 24 or newer and Docker:
+
+| System | Docker | Good to know |
+| --- | --- | --- |
+| Windows 10 or 11 | [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) | It sets up WSL 2 and may ask you to restart. If PowerShell refuses to run `npm`, use Command Prompt. |
+| macOS | [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) | |
+| Linux | [Docker Engine](https://docs.docker.com/engine/install/) | Your account must be able to run `docker` without `sudo`. |
+
+Open Docker first, then run these one at a time:
 
 ```bash
 npm install
@@ -109,12 +118,22 @@ Then try: "Compare these 20 note apps on price, offline use and export" (one age
 the morning brief in Settings → Routines, or pair your computer:
 
 ```bash
-npm run build:bridge && npm install -g ./apps/bridge
+npm run build:bridge
+npm install -g ./apps/bridge
 clara-bridge pair http://localhost:3000 <code>             # the code is in Settings → Devices
 clara-bridge grant work ~/Documents/work --write --shell   # a folder, and commands you approve
 clara-bridge screen allow Notes                            # an app she may see and use
 clara-bridge start
 ```
+
+On Windows a folder is written like `C:\Users\you\Documents\work`. `clara-bridge screen apps` lists the
+open apps by name. For screen control:
+
+- **Windows:** nothing to install. Clara can't use an app that runs as administrator.
+- **macOS:** allow the app you run `clara-bridge` in (such as Terminal) under System Settings → Privacy &
+  Security → Accessibility, and Screen Recording. Then restart it.
+- **Linux:** an Xorg session with `xdotool`, `x11-utils` and `imagemagick`. Under Wayland, folders and
+  commands work but screen control doesn't.
 
 Allow only apps you would hand to someone sitting beside you: allowing your browser allows every site
 you're signed in to there. Clara asks before she takes control, and moving your mouse stops her.

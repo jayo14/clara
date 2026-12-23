@@ -38,6 +38,8 @@ The bridge decides, on the device (`apps/bridge/src/screen/control.ts`):
   whether a click commits something rests on what Clara says about it. That is why control is
   approved every time, and why the README says to allow only apps you'd hand over.
 - **A shell isn't confined to its folder.** The CLI says so when it is granted.
-- The Linux driver has been run on a real X11 desktop. The Mac and Windows drivers are written against
-  the systems' documented interfaces and have not yet run on those systems. Wayland isn't supported.
+- `tests/desktop` opens a text editor on a real desktop, types, copies, clicks, scrolls, drags and takes
+  the mouse back. `.github/workflows/checks.yml` runs it on Windows Server, macOS and Linux (X11). Those
+  are GitHub's machines: macOS already has its permissions there, and Store apps aren't covered.
+- Wayland isn't supported, and Windows keeps apps that run as administrator out of reach.
 - Each step takes a second or two, plus the model's time.
