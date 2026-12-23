@@ -1,5 +1,6 @@
 import type { ConversationAgentSession } from "eve/client";
 import type { EveMessage, EveToolPart, Interaction } from "eve/react";
+import { wideItemsOf } from "../../../shared/wide";
 import type { ChangeView, RunView } from "./work-types";
 
 /* Reads tool calls and requests into the short lines the task screens show. Pure. */
@@ -198,6 +199,10 @@ export function describeAsk(ask: Pick<Interaction, "request" | "call">, changes:
     case "delegate": {
       const jobs = isRecord(input) && Array.isArray(input.assignments) ? input.assignments.length : 0;
       return { title: "Start this run?", detail: jobs > 0 ? `${plural(jobs, "job")}. Look over the plan first if you like.` : ask.request.prompt, command: false, review: "run" };
+    }
+    case "wide_run": {
+      const jobs = wideItemsOf(input).length;
+      return { title: "Start this wide run?", detail: `${plural(jobs, "agent")}, one for each item. Look over the list first if you like.`, command: false, review: "run" };
     }
     case "computer":
       return { title: text(input, "action") === "press" ? "Approve this step?" : "Approve this click?", detail: `${text(input, "description") || text(input, "step")}. It can't be undone from here.`, command: false, review: "computer" };

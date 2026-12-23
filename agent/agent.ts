@@ -7,6 +7,7 @@ import { applyAutonomy, autonomyFor } from "./lib/autonomy";
 import { connectorUserId } from "./lib/connections";
 import { asksBeforeComment } from "./lib/github-settings";
 import { decidePermission } from "./lib/permissions";
+import { wideApproval } from "./lib/wide";
 import { WEB_AUTHENTICATOR } from "./lib/web-auth";
 
 export default defineAgent({
@@ -16,7 +17,7 @@ export default defineAgent({
   model: claraModel("advanced"),
   reasoning: "high",
   // The built-in `agent` tool would let the model spawn root copies outside Clara's
-  // budgets. All spawning goes through agent/tools/delegate.ts (ADR 0002).
+  // budgets. All spawning goes through delegate.ts and wide_run.ts (ADR 0002, 0014).
   tool: false,
   limits: {
     // Ask the user before a single session burns past these, then double each time.
@@ -49,6 +50,7 @@ export default defineAgent({
       // A big batch shows its plan first; the web client's "Start the run" is this approval.
       return requested >= DELEGATION_LIMITS.askToStartAt ? "user-approval" : undefined;
     }
+    if (toolName === "wide_run") return wideApproval(toolInput, delegationLedger.get().wide ?? 0);
     const userId = connectorUserId(session.auth.current, WEB_AUTHENTICATOR);
     // The one external action a person can let through, for GitHub, in Connections (ADR 0012).
     if (toolName === "repo_comment" && !(await asksBeforeComment(userId)) && (await autonomyFor(userId)) === "autonomous") return undefined;

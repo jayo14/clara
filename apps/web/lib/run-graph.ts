@@ -1,4 +1,5 @@
 import type { HatId } from "@shared/hats";
+import { wideItemsOf } from "../../../shared/wide";
 import type { RunView, Work } from "./work-types";
 
 /* Lays a batch of agents out as the run view draws it. Pure. */
@@ -33,7 +34,10 @@ export const NODE = { width: 152, height: 96, left: 10, top: 74, dx: 175, dy: 12
 
 /** Agents waiting to be approved, read from the call that asks for them. */
 export function plannedRuns(callId: string, input: unknown, hatFor: (target: string) => HatId): RunView[] {
-  const list = typeof input === "object" && input !== null && Array.isArray((input as { assignments?: unknown }).assignments) ? (input as { assignments: Record<string, unknown>[] }).assignments : [];
+  // A wide run asks for one job per item; everything after this treats both the same.
+  const wide = wideItemsOf(input);
+  const target = typeof (input as { target?: unknown })?.target === "string" ? (input as { target: string }).target : "researcher";
+  const list = wide.length > 0 ? wide.map((w): Record<string, unknown> => ({ id: w.id, title: w.title, objective: w.objective, target })) : typeof input === "object" && input !== null && Array.isArray((input as { assignments?: unknown }).assignments) ? (input as { assignments: Record<string, unknown>[] }).assignments : [];
   const jobs = list.filter((a) => typeof a?.id === "string").map((a) => ({ id: a.id as string, needs: Array.isArray(a.dependsOn) ? a.dependsOn.filter((d): d is string => typeof d === "string") : [], a }));
   const depth = (id: string, seen: readonly string[] = []): number => {
     const job = jobs.find((j) => j.id === id);
@@ -65,6 +69,9 @@ export function plannedRuns(callId: string, input: unknown, hatFor: (target: str
 }
 
 const STATES: Record<RunView["status"], NodeState> = { waiting: "waiting", running: "working", completed: "done", failed: "failed", blocked: "failed", stopped: "failed" };
+
+/** So many jobs at once that a flow with one box each stops being readable. */
+export const isWide = (runs: readonly RunView[]) => runs.length > 6 && runs.every((r) => r.wave === 0);
 
 /** One job sits in the middle, two at the ends, more fill the rows from the top. */
 const rowOf = (index: number, count: number) => (count === 1 ? 1 : count === 2 ? index * 2 : index);

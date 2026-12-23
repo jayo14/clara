@@ -17,6 +17,7 @@ const TOOL_TIERS: Record<string, Tier> = {
   edit_file: "write",
   bash: "execute",
   delegate: "execute",
+  wide_run: "execute",
   plan_update: "write",
   // The task's own design canvas, inside Clara.
   canvas: "write",

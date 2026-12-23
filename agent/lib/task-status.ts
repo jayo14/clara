@@ -37,6 +37,7 @@ export function waitingLabel(asked: Asked): string {
       case "bash":
         return field(input, "command") ?? asked.request.prompt;
       case "delegate":
+      case "wide_run":
         return "Start the run";
       case "computer":
         return field(input, "description") ?? asked.request.prompt;

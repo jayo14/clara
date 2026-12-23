@@ -119,7 +119,7 @@ function Parts({ message, size, hat, shownFiles, skipText = false }: { readonly 
         if (part.request.signIn) return <SignInPrompt key={key} part={part} />;
         return part.request.kind === "question" ? <QuestionRequest answer={part.answer} canRespond={task.canRespond(part.interactionId)} interaction={part} key={key} onAnswers={task.answer} /> : null;
       case "tool": {
-        if (part.name === "delegate") return <Delegation key={key} part={part} size={size} />;
+        if (part.name === "delegate" || part.name === "wide_run") return <Delegation key={key} part={part} size={size} />;
         if (part.name === "publish_artifact") {
           const id = fileId(part);
           // The card shows the file as it is now, so an earlier version isn't offered twice.
@@ -223,7 +223,7 @@ function Working({ size }: { readonly size: Size }) {
 function doing(parts: readonly EveMessagePart[], now: Activity | undefined): string {
   const tool = parts.findLast((p): p is EveToolPart => p.type === "tool");
   const line = tool ? callLine(tool) : null;
-  if (tool?.name === "delegate" && line?.state === "working") return "Agents are working";
+  if ((tool?.name === "delegate" || tool?.name === "wide_run") && line?.state === "working") return "Agents are working";
   if (line?.state === "working") return `${line.verb} ${line.target}`.trim();
   if (now?.kind === "compacting") return "Tidying up the conversation";
   return "Thinking";

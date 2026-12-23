@@ -6,7 +6,7 @@ import { HAT_LABELS, HatAvatar } from "@/components/clara/hat";
 import { Icon } from "@/components/clara/icons";
 import { Card, Dot, Label, PillButton } from "@/components/clara/ui";
 import { type CallLine, callLines, messagesOfRun, toolParts } from "@/lib/activity";
-import { duration, isOver, links, NODE, type NodeState, place, plannedRuns, type RunNode, runGraph, timeLeft } from "@/lib/run-graph";
+import { duration, isOver, isWide, links, NODE, type NodeState, place, plannedRuns, type RunNode, runGraph, timeLeft } from "@/lib/run-graph";
 import { signalRun } from "@/lib/use-work";
 import type { RunView } from "@/lib/work-types";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,7 @@ export function RunWork() {
   const [notice, setNotice] = useState<string>();
   const composer = useRef<ComposerHandle | null>(null);
 
-  const ask = task.asks.find((a) => a.request.kind === "approval" && a.call?.name === "delegate");
+  const ask = task.asks.find((a) => a.request.kind === "approval" && (a.call?.name === "delegate" || a.call?.name === "wide_run"));
   const planned = ask?.call ? plannedRuns(ask.call.callId, ask.call.input, (t) => TARGET_HATS[t] ?? "clara") : [];
   const batches = [...new Set(task.work.runs.map((r) => r.callId))];
   const callId = batch ?? batches.at(-1);
@@ -164,7 +164,11 @@ export function RunWork() {
               </p>
             ) : null}
             <div className="min-h-0 flex-1 overflow-auto">
-              <Flow graph={graph} onPick={(n) => setPicked(n.id === picked ? undefined : n.id)} picked={picked} />
+              {isWide(runs) ? (
+                <Grid nodes={graph.nodes} onPick={(n) => setPicked(n.id === picked ? undefined : n.id)} picked={picked} />
+              ) : (
+                <Flow graph={graph} onPick={(n) => setPicked(n.id === picked ? undefined : n.id)} picked={picked} />
+              )}
             </div>
             <div className="flex flex-none flex-wrap items-center border-line-soft border-t px-3 pt-3.5 pb-4">
               {(isPlan
@@ -292,6 +296,33 @@ function Flow({ graph, picked, onPick }: { readonly graph: ReturnType<typeof run
         );
       })}
     </div>
+  );
+}
+
+/** A wide run: one small tile per item, so fifty agents fit on a screen. */
+function Grid({ nodes, picked, onPick }: { readonly nodes: readonly RunNode[]; readonly picked: string | undefined; readonly onPick: (node: RunNode) => void }) {
+  return (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5 p-4">
+      {nodes
+        .filter((n) => n.run)
+        .map((n) => (
+          <li key={n.id}>
+            <button
+              aria-pressed={n.id === picked}
+              className={cn("flex h-19 w-full flex-col gap-1 rounded-[14px] text-left", FRAMES[n.state], n.id === picked && "outline-3 outline-primary outline-offset-2")}
+              onClick={() => onPick(n)}
+              type="button"
+            >
+              <span className="flex w-full items-center gap-2">
+                <span className="min-w-0 flex-1 truncate font-semibold text-[12.5px]">{n.title}</span>
+                <Mark state={n.state} />
+              </span>
+              <span className="line-clamp-2 w-full break-words text-[11px] text-muted-foreground leading-[1.3]">{n.state === "planned" ? "" : n.detail}</span>
+              {n.state === "working" && n.progress !== undefined ? <Bar className="mt-auto h-1" value={n.progress} /> : null}
+            </button>
+          </li>
+        ))}
+    </ul>
   );
 }
 
