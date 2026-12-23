@@ -8,7 +8,7 @@ connected apps every few hours, and a message only when something needs the pers
 scheduled work once, but not repeat it, and nobody knew it had finished unless they opened the chat.
 
 ## Decision
-- **Everything is a `schedule_item`.** Work can repeat (daily, weekdays, weekly, every few hours in a
+- **Everything is a `schedule_item`.** Work can repeat (daily, weekdays, weekly, monthly, every few hours in a
   window). When one occurrence starts, the next is stored. The eve schedule that already ran due work
   is the only clock; there is no second worker.
 - **Routines are templates over that**: morning brief, check-in and evening review. All are off until

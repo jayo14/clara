@@ -16,6 +16,7 @@ import {
 } from "../../shared/model-routing";
 import { FREE_PROVIDERS, type FreeProviderId, isFreeProvider, PROVIDERS, type ProviderId } from "../../shared/providers";
 import { type FallbackCandidate, fallbackModel } from "./fallback-model";
+import { patientFetch } from "./patient-fetch";
 import { withPortableImages } from "./portable-images";
 
 /**
@@ -170,13 +171,17 @@ let localModel: Promise<ProviderModel> | undefined;
 
 function loadLocalModel(config: LocalModelConfig): Promise<ProviderModel> {
   localModel ??= import("@ai-sdk/openai-compatible").then(({ createOpenAICompatible }) =>
-    withPortableImages(createOpenAICompatible({
-      name: "clara-local",
-      baseURL: config.baseURL,
-      apiKey: config.apiKey,
-      includeUsage: true,
-      transformRequestBody: (body) => (config.thinking ? body : { ...body, reasoning_effort: "none" }),
-    })(config.modelId), { vision: config.vision }),
+    withPortableImages(
+      createOpenAICompatible({
+        name: "clara-local",
+        baseURL: config.baseURL,
+        apiKey: config.apiKey,
+        includeUsage: true,
+        fetch: patientFetch,
+        transformRequestBody: (body) => (config.thinking ? body : { ...body, reasoning_effort: "none" }),
+      })(config.modelId),
+      { vision: config.vision },
+    ),
   );
   return localModel;
 }
