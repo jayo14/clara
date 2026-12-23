@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { isProtectedPath, resolveInRoot, tooBroad } from "../apps/bridge/src/policy";
 import { findOnWindows, windowsProgram } from "../apps/bridge/src/programs";
 import { runOperation } from "../apps/bridge/src/ops";
+import { isSensitiveApp, sameApp } from "../apps/bridge/src/screen/control";
 import { classifyCommand, isReadOnlyCommand } from "../shared/commands";
 
 const env = { SystemRoot: "C:\\Windows" };
@@ -55,6 +56,15 @@ describe("programs on Windows", () => {
     expect(await shell("node -e 'process.exit(3)'")).toMatchObject({ ok: true, data: { exitCode: 3 } });
     expect(await shell("npm --version")).toMatchObject({ ok: true, data: { exitCode: 0 } });
     expect(await shell("Get-Item missing.txt")).toMatchObject({ ok: true, data: { exitCode: 1, stderr: expect.stringContaining("missing.txt") } });
+  });
+});
+
+describe("app names", () => {
+  it("matches the name people use, and still knows a terminal by its address", () => {
+    expect(sameApp("mousepad", "Org.xfce.mousepad")).toBe(true);
+    expect(sameApp("notepad", "Notepad.exe")).toBe(true);
+    expect(sameApp("notes", "keynotes")).toBe(false);
+    for (const app of ["org.gnome.Terminal", "org.gnome.Console", "org.keepassxc.KeePassXC", "WindowsTerminal"]) expect([app, isSensitiveApp(app)]).toEqual([app, true]);
   });
 });
 

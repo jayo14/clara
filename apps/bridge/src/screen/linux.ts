@@ -1,5 +1,5 @@
 import type { ScreenInput } from "../../../../shared/bridge/protocol";
-import { type FrontWindow, jpegSize, sameApp, type ScreenDriver } from "./control";
+import { type FrontWindow, jpegSize, plainName, sameApp, type ScreenDriver } from "./control";
 import { exec, launch, onPath } from "./exec";
 
 /** Linux on X11, with xdotool for input and ImageMagick for pictures. An app's name is its window class. */
@@ -113,7 +113,7 @@ export function linuxDriver(): ScreenDriver {
     async open(app) {
       const running = (await list()).find((w) => sameApp(w.app, app));
       if (running) return void (await xdotool(["windowactivate", running.id]));
-      const program = [app, app.toLowerCase(), app.toLowerCase().replace(/\s+/g, "-")].find(onPath);
+      const program = [app, app.toLowerCase(), app.toLowerCase().replace(/\s+/g, "-"), plainName(app).toLowerCase()].find(onPath);
       if (!program) throw new Error(`${app} isn't open and there's no program by that name. Ask the person to open it.`);
       await launch(program, []);
     },

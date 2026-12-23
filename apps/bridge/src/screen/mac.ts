@@ -43,6 +43,8 @@ const WINDOWS = `function run() {
 
 /** Without this access macOS hands over the desktop picture instead of the window, with no error. */
 const MAY_CAPTURE = `ObjC.import('CoreGraphics');
+ObjC.bindFunction('CGPreflightScreenCaptureAccess', ['bool', []]);
+ObjC.bindFunction('CGRequestScreenCaptureAccess', ['bool', []]);
 function run() { return String($.CGPreflightScreenCaptureAccess() || $.CGRequestScreenCaptureAccess()); }`;
 
 const POINTER = `ObjC.import('CoreGraphics');

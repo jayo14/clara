@@ -40,12 +40,14 @@ export interface ScreenDriver {
 
 export const SCREEN_LIMITS = { maxSide: 1280, settleMs: 700, pointerSlackPx: 6, openWaitMs: 8000 } as const;
 
-const normal = (app: string) => app.toLowerCase().replace(/\.(app|exe)$/, "").replace(/[\s_-]+/g, " ").trim();
+/** Some Linux apps go by an address such as org.xfce.mousepad; people say "mousepad". */
+export const plainName = (app: string): string => app.replace(/^[a-z][a-z0-9-]*(\.[a-z0-9_-]+)+\.(?=[a-z0-9_-]+$)/i, "");
+const normal = (app: string) => plainName(app.replace(/\.(app|exe)$/i, "")).toLowerCase().replace(/[\s_-]+/g, " ").trim();
 export const sameApp = (a: string, b: string): boolean => normal(a) === normal(b);
 
 /** Apps that reach past themselves: command lines, password stores and system settings. */
 const SENSITIVE =
-  /\b(x?term|terminal|iterm\d*|konsole|alacritty|kitty|warp|wezterm|ghostty|hyper|powershell|pwsh|cmd|windowsterminal|1password|bitwarden|keepass\w*|lastpass|dashlane|keychain( access)?|passwords|seahorse|system (settings|preferences)|systemsettings|gnome control center|control( panel)?|regedit|registry editor|task ?mgr|activity monitor)\b/;
+  /\b(x?term|terminal|console|ptyxis|iterm\d*|konsole|alacritty|kitty|warp|wezterm|ghostty|hyper|powershell|pwsh|cmd|windowsterminal|1password|bitwarden|keepass\w*|lastpass|dashlane|keychain( access)?|passwords|seahorse|system (settings|preferences)|systemsettings|gnome control center|control( panel)?|regedit|registry editor|task ?mgr|activity monitor)\b/;
 export const isSensitiveApp = (app: string): boolean => SENSITIVE.test(normal(app));
 
 interface ControlSession {
