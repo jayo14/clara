@@ -20,7 +20,7 @@ export const ASK_BEFORE: Record<AutonomyLevel, readonly Tier[]> = {
  * specialist's own calls go through this same policy), delivering files to the user's private
  * artifact list, and the user's own memory.
  */
-const EXEMPT = new Set(["plan_update", "canvas", "capabilities", "delegate", "wide_run", "publish_artifact", "memory__remember", "memory__forget", "memory__search"]);
+const EXEMPT = new Set(["plan_update", "canvas", "capabilities", "notify", "delegate", "wide_run", "publish_artifact", "memory__remember", "memory__forget", "memory__search"]);
 
 /** The tier autonomy settings judge a call by. Connector drafts count as writes. */
 export function autonomyTier(toolName: string, toolInput?: unknown): Tier {

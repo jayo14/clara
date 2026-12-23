@@ -33,6 +33,8 @@ const TOOL_TIERS: Record<string, Tier> = {
   capabilities: "read",
   // The user's own Clara schedule. Work it starts later goes through these same approvals.
   schedule: "write",
+  // Reaches only the person themselves: their Inbox, and their phone if they set that up.
+  notify: "write",
   // Long-term memory: the user's own store, bound to them by eve's memory scope (ADR 0010).
   memory__remember: "write",
   memory__forget: "write",

@@ -17,7 +17,7 @@ export function chatTitle(firstMessage: string): string {
  * Records a session for its owner, optionally inside one of the owner's projects. A session
  * already claimed by someone else is left alone, and a project the owner doesn't hold is ignored.
  */
-export async function recordChat(db: Db, ownerId: string, sessionId: string, firstMessage: string, projectId?: string | null): Promise<void> {
+export async function recordChat(db: Db, ownerId: string, sessionId: string, firstMessage: string, projectId?: string | null, quiet = false): Promise<void> {
   let inProject: string | null = null;
   if (projectId) {
     const rows = await db.select({ id: project.id }).from(project).where(and(eq(project.id, projectId), eq(project.ownerId, ownerId))).limit(1);
@@ -25,11 +25,11 @@ export async function recordChat(db: Db, ownerId: string, sessionId: string, fir
   }
   await db
     .insert(chat)
-    .values({ sessionId, ownerId, title: chatTitle(firstMessage), projectId: inProject })
+    .values({ sessionId, ownerId, title: chatTitle(firstMessage), projectId: inProject, quiet })
     // The agent may have opened the row first (agent/hooks/task-record.ts). Name it once, never rename.
     .onConflictDoUpdate({
       target: chat.sessionId,
-      set: { title: chatTitle(firstMessage), projectId: inProject },
+      set: { title: chatTitle(firstMessage), projectId: inProject, quiet },
       setWhere: and(eq(chat.ownerId, ownerId), eq(chat.title, "New conversation")),
     });
 }
@@ -53,7 +53,7 @@ export async function listChats(db: Db, ownerId: string, limit = 50, projectId?:
   const rows = await db
     .select()
     .from(chat)
-    .where(projectId ? and(eq(chat.ownerId, ownerId), eq(chat.projectId, projectId)) : eq(chat.ownerId, ownerId))
+    .where(and(eq(chat.ownerId, ownerId), eq(chat.quiet, false), projectId ? eq(chat.projectId, projectId) : undefined))
     .orderBy(desc(chat.updatedAt))
     .limit(limit);
   return rows.map((r) => ({ sessionId: r.sessionId, title: r.title, projectId: r.projectId, updatedAt: r.updatedAt.toISOString() }));
